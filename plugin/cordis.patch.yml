@@ -1,0 +1,4 @@
+- insert:
+    - id: hold-talk
+      name: '@local/hold-talk'
+      config: {}

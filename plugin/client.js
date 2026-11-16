@@ -1,0 +1,454 @@
+window.__ModuleLoader__.load({
+  id: '@local/hold-talk',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+
+    // 按键由「深度沟通」的全局钩子负责：按下 Pause = 截图 + 开始录音，抬起 = 停止并发送。
+    // 页面这边只轮询它的本地桥，拿到按下/抬起的边沿，然后点语音插件的按钮。
+    const BRIDGE_URL = 'http://127.0.0.1:49321/hold';
+    const BRIDGE_BASE = 'http://127.0.0.1:49321';
+    const POLL_MS = 120;
+    const SEND_TIMEOUT_MS = 30000;
+
+    const START_LABELS = ['开始录音', '重新录音', 'Start recording', 'Record again', '听写', 'Dictate'];
+    const STOP_LABELS = ['停止并识别', 'Stop and transcribe'];
+    const SEND_LABELS = ['发送', '发送消息', 'Send', 'Send message'];
+
+    function log(...args) {
+      console.info('[hold-talk]', ...args);
+    }
+
+    // 让深度沟通的滚动条显示一句话（例如识别失败的原因）
+    function sayToPanel(text, center) {
+      const url =
+        BRIDGE_BASE + '/say?t=' + encodeURIComponent(text) + (center ? '&c=1' : '');
+      fetch(url, { cache: 'no-store' }).catch(() => {});
+    }
+
+    function buttons() {
+      return Array.from(document.querySelectorAll('button[aria-label]'));
+    }
+
+    function findButton(labels) {
+      for (const button of buttons()) {
+        const label = (button.getAttribute('aria-label') || '').trim();
+        if (labels.includes(label)) return button;
+      }
+      return null;
+    }
+
+    function visible(node) {
+      return node && node.offsetParent !== null;
+    }
+
+    function composerInput() {
+      for (const area of document.querySelectorAll('textarea')) {
+        if (!visible(area) || area.disabled || area.readOnly) continue;
+        return { el: area, kind: 'textarea' };
+      }
+      for (const node of document.querySelectorAll('[contenteditable="true"]')) {
+        if (!visible(node)) continue;
+        return { el: node, kind: 'contenteditable' };
+      }
+      return null;
+    }
+
+    function readValue(input) {
+      if (!input) return '';
+      if (input.kind === 'textarea') return (input.el.value || '').trim();
+      return (input.el.innerText || input.el.textContent || '').trim();
+    }
+
+    function sendButton() {
+      for (const button of buttons()) {
+        const label = (button.getAttribute('aria-label') || '').trim();
+        if (label && !button.disabled && SEND_LABELS.includes(label)) return button;
+      }
+      return null;
+    }
+
+    function dispatchEnter(el) {
+      const options = {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      };
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', options));
+      el.dispatchEvent(new KeyboardEvent('keyup', options));
+    }
+
+    function submit(input) {
+      const button = sendButton();
+      if (button) {
+        button.click();
+        return '发送按钮';
+      }
+      dispatchEnter(input.el);
+      return '回车';
+    }
+
+
+    // ---------- 截图自动发送 ----------
+    // 面板每截一张图 shot 加一，这里发现变化就取回那张 PNG，
+    // 当成附件塞进输入框再发送（走模拟粘贴/拖放，DSH 改界面时最先失效）
+    async function fetchShot(name) {
+      const r = await fetch(BRIDGE_BASE + '/shot/img', { cache: 'no-store' });
+      if (!r.ok) throw new Error('取图失败 HTTP ' + r.status);
+      const blob = await r.blob();
+      const fileName = name || 'shot.png';
+      try {
+        return new File([blob], fileName, { type: blob.type || 'image/png' });
+      } catch (e) {
+        const f = blob;
+        f.name = fileName;
+        return f;
+      }
+    }
+
+    function pasteFile(el, file) {
+      let sent = false;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        el.focus();
+        const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
+        el.dispatchEvent(ev);
+        sent = true;
+      } catch (e) {
+        log('粘贴事件失败：', String(e && e.message));
+      }
+      return sent;
+    }
+
+    function dropFile(el, file) {
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          const ev = new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true });
+          (el || document).dispatchEvent(ev);
+        }
+        return true;
+      } catch (e) {
+        log('拖放事件失败：', String(e && e.message));
+        return false;
+      }
+    }
+
+    function attachmentCount() {
+      return document.querySelectorAll('[data-dsh-attachment], [class*="ttachment"]').length;
+    }
+
+    function Badge(props) {
+      return h(
+        'span',
+        {
+          title: props.title,
+          style: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 14px',
+            borderRadius: '999px',
+            fontSize: '18px',
+            lineHeight: '24px',
+            color: 'var(--dsh-color-text-primary, #cfe)',
+            background: 'var(--dsh-color-fill-weak, rgba(255,255,255,.07))',
+            border: '1px solid var(--dsh-color-border-weak, rgba(128,160,180,.35))',
+            userSelect: 'none',
+            pointerEvents: 'none',
+          },
+        },
+        props.text,
+      );
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        let lastSeq = -1;
+        let lastHeld = 0;
+        let waiting = null;
+        let online = false;
+        let setStatus = null;
+
+        function stopWaiting() {
+          if (waiting !== null) {
+            clearInterval(waiting);
+            waiting = null;
+          }
+        }
+
+        function setBadge(text, title) {
+          if (setStatus) setStatus({ text, title });
+        }
+
+        log('已加载，桥 =', BRIDGE_URL);
+
+        function waitForTranscriptAndSend(baseline) {
+          stopWaiting();
+          const started = Date.now();
+          waiting = setInterval(() => {
+            const input = composerInput();
+            if (!input) {
+              stopWaiting();
+              log('找不到输入框，无法发送');
+              sayToPanel('找不到输入框，没有发出去', true);
+              return;
+            }
+            const text = readValue(input);
+            // 草稿变了就是识别成功，直接发（不再看页面上的提示文字，
+            // 那句「未识别到语音」会残留在 DOM 里，老让它提前退出 - m16060）
+            if (text && text !== baseline) {
+              stopWaiting();
+              log(
+                '准备发送：输入框类型=' + input.kind,
+                '按钮=' + buttons().map((b) => (b.getAttribute('aria-label') || '') + (b.disabled ? '(禁用)' : '')).filter(Boolean).join(' | '),
+              );
+              const how = submit(input);
+              log('已用' + how + '发送：', text.slice(0, 40));
+              return;
+            }
+            const recording = !!findButton(STOP_LABELS);
+            if (!recording && Date.now() - started > 6000) {
+              stopWaiting();
+              log('录音已收起 6 秒仍没有文字，判定没识别到');
+              sayToPanel('未识别到语音', true);
+              return;
+            }
+            if (Date.now() - started > 20000) {
+              stopWaiting();
+              log('等待转写超时，未发送');
+              sayToPanel('语音识别超时，没有发出去');
+            }
+          }, 200);
+        }
+
+        function onPress() {
+          setVoicePhase('recording');
+          const trigger = findButton(START_LABELS);
+          if (!trigger) {
+            log(
+              '没找到录音按钮，页面按钮 aria-label：',
+              buttons()
+                .map((b) => b.getAttribute('aria-label'))
+                .filter(Boolean)
+                .join(' | '),
+            );
+            return;
+          }
+          if (trigger.disabled) log('录音按钮处于禁用状态');
+          stopWaiting();
+          trigger.click();
+          log('开始录音');
+          // 点完确认一下有没有真的进录音态，没有就把页面上的按钮名打出来
+          setTimeout(() => {
+            if (!findButton(STOP_LABELS)) {
+              log(
+                '点开始后 1 秒仍没有停止按钮，当前按钮：',
+                buttons()
+                  .map((b) => b.getAttribute('aria-label'))
+                  .filter(Boolean)
+                  .join(' | '),
+              );
+            }
+          }, 1000);
+        }
+
+        // 松开时录音界面可能还没渲染完，重试最多 2 秒再放弃（用户 m16036）
+        function onRelease() {
+          setVoicePhase('transcribing');
+          const input = composerInput();
+          const baseline = readValue(input);
+          let tries = 0;
+          const attempt = () => {
+            const stop = findButton(STOP_LABELS);
+            if (stop) {
+              stop.click();
+              log('停止并识别，原草稿 =', JSON.stringify(baseline.slice(0, 40)));
+              waitForTranscriptAndSend(baseline);
+              return;
+            }
+            if (++tries > 20) {
+              log('2 秒内始终没有停止按钮，这次不算录音');
+              return;
+            }
+            setTimeout(attempt, 100);
+          };
+          attempt();
+        }
+
+
+        let lastShot = null;
+        let shotQueue = Promise.resolve();
+
+        async function onScreenshot(name) {
+          try {
+            const input = composerInput();
+            if (!input) {
+              log('截图到了，但找不到输入框');
+              sayToPanel('找不到输入框，截图没有发出去', true);
+              return;
+            }
+            const before = attachmentCount();
+            const file = await fetchShot(name);
+            log('取到截图', file.name, file.size, '字节');
+            // 只走一条路：粘贴发出去就不再拖放，避免同一张图进两次（m16920）
+            const pasted = pasteFile(input.el, file);
+            if (!pasted) {
+              log('粘贴事件没发出去，改用拖放');
+              dropFile(input.el, file);
+            }
+            await new Promise((r) => setTimeout(r, 500));
+            const after = attachmentCount();
+            log('附件数', before, '->', after);
+            await new Promise((r) => setTimeout(r, 500));
+            const how = submit(input);
+            log('截图已用' + how + '发送：', file.name);
+          } catch (error) {
+            const msg = String(error && error.message);
+            log('截图发送失败：', msg);
+            // 面板刚重启时 shot 归零，会先撞一次 404：这不是用户的事，别弹提示（m18373 审查）
+            if (msg.indexOf('HTTP 404') < 0) sayToPanel('截图没有发出去', true);
+          }
+        }
+
+        // ---- 把 AI 的回复整段推进滚动条（m17207）----
+        // 只有一条判定：不是流式输出、内容跟上一次不一样，就推过去。
+        let lastReply = null;   // null = 还没初始化过
+
+        function readLatestReply() {
+          // DSH 的节点 kind 只有 user / turn-process / context / assistant-step / tool-call / turn-tail，
+          // 回复正文在 assistant-step 里，所以取「最后一条 user 之后」的所有 assistant-step 拼起来。
+          const nodes = Array.prototype.slice.call(document.querySelectorAll('[data-chat-flow-kind]'));
+          let lastUser = -1;
+          nodes.forEach((el, i) => {
+            if (el.getAttribute('data-chat-flow-kind') === 'user') lastUser = i;
+          });
+          const parts = [];
+          for (let i = lastUser + 1; i < nodes.length; i++) {
+            if (nodes[i].getAttribute('data-chat-flow-kind') !== 'assistant-step') continue;
+            if (nodes[i].hasAttribute('data-streaming') || nodes[i].querySelector('[data-streaming]')) return '';
+            const piece = (nodes[i].innerText || '').trim();
+            if (piece) parts.push(piece);
+          }
+          if (!parts.length) return '';
+          return parts
+            .join('\n')
+            .split('\n')
+            .filter((line) => !/^已完成，用时/.test(line.trim()))
+            .join('\n')
+            .trim();
+        }
+
+        function watchReplies() {
+          const text = readLatestReply();
+          // 首轮只记下现状、不推：插件被重新加载（改配置/装插件会让 DSH 重读）时，
+          // 屏幕上那条旧回复会原样再推一遍，看着像重复推送（m19097）
+          if (lastReply === null) { lastReply = text || ''; return; }
+          if (!text || text === lastReply) return;
+          lastReply = text;
+          const clipped = text.length > 1500 ? text.slice(0, 1500) + '……' : text;
+          log('推回复到滚动条', clipped.length, '字');
+          sayToPanel(clipped);
+        }
+
+
+        // ---- 把语音阶段推给面板：录音中 / 转写中 / 结束（m17453）----
+        let lastPhase = null;
+
+        function setVoicePhase(phase) {
+          if (phase === lastPhase) return;
+          lastPhase = phase;
+          fetch(BRIDGE_BASE + '/voice?p=' + encodeURIComponent(phase), { cache: 'no-store' }).catch(() => {});
+        }
+
+        // ---- DSH 在思考 → 面板显示「分析中」----
+        let lastBusy = null;
+
+        async function watchBusy() {
+          try {
+            const busy = !!document.querySelector('[data-streaming]');
+            if (busy !== lastBusy) {
+              lastBusy = busy;
+              if (busy) setVoicePhase('');   // 开始思考＝这条已经发出去了，语音阶段收尾
+              await fetch(BRIDGE_BASE + '/busy?v=' + (busy ? 1 : 0), { cache: 'no-store' });
+            }
+          } catch (e) {}
+        }
+
+        async function poll() {
+          try {
+            const response = await fetch(BRIDGE_URL, { cache: 'no-store' });
+            const data = await response.json();
+            if (!online) {
+              online = true;
+              setBadge('深度沟通', '深度沟通已连接：按住 Pause 录音并自动发送，PrtSc 截图');
+              log('桥已连接');
+            }
+            const shot = Number(data.shot) || 0;
+            if (lastShot === null) lastShot = shot;
+            else if (shot !== lastShot) {
+              lastShot = shot;
+              // 排队发送：连拍时第二张要等第一张发完，否则两张会挤进同一条消息
+              shotQueue = shotQueue.then(() => onScreenshot(data.name)).catch(() => {});
+            }
+            const held = Number(data.held) || 0;
+            const seq = Number(data.seq) || 0;
+            if (seq === lastSeq) return;
+            const rising = held === 1 && lastHeld === 0;
+            const falling = held === 0 && lastHeld === 1;
+            lastSeq = seq;
+            lastHeld = held;
+            if (rising) onPress();
+            else if (falling) onRelease();
+          } catch (error) {
+            if (online) {
+              online = false;
+              setBadge('深度沟通（未连接）', '没有连上深度沟通的本地桥，先启动 深度沟通.exe');
+              log('桥断开：', String(error && error.message));
+            }
+          }
+        }
+
+        ctx.effect(() => {
+          const timer = setInterval(poll, POLL_MS);
+          void poll();
+          const replyTimer = setInterval(watchReplies, 700);
+          const busyTimer = setInterval(watchBusy, 500);
+          // 「分析中」由页面按 DSH 是否真的在思考来推送，不再由截图触发（m17391）
+          void watchBusy();
+          return () => {
+            clearInterval(timer);
+            clearInterval(replyTimer);
+            clearInterval(busyTimer);
+          };
+        });
+
+        function BadgeHost() {
+          const [state, setLocal] = React.useState({ text: '深度沟通', title: '正在连接深度沟通…' });
+          React.useEffect(() => {
+            setStatus = setLocal;
+            return () => {
+              setStatus = null;
+            };
+          }, []);
+          return h(Badge, state);
+        }
+
+        ctx.slots.inject('conversation.composer.dock', () =>
+          ctx.slots.register(
+            { name: 'conversation.composer.dock', id: 'hold-talk-badge', order: 60 },
+            BadgeHost,
+          ),
+        );
+      },
+    };
+  },
+});

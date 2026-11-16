@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Hold to talk">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#12212e"/>
+  <rect x="20" y="12" width="24" height="26" rx="12" fill="#4fc3f7"/>
+  <rect x="29" y="38" width="6" height="8" fill="#4fc3f7"/>
+  <rect x="22" y="46" width="20" height="5" rx="2.5" fill="#4fc3f7"/>
+  <rect x="24" y="54" width="16" height="4" rx="2" fill="#2b6f8f"/>
+</svg>

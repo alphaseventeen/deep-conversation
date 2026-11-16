@@ -1,0 +1,10 @@
+# 编译产物
+*.exe
+*.pdb
+
+# 运行时产物
+logs/
+位置.txt
+偏移.txt
+config.json
+诊断结果.txt

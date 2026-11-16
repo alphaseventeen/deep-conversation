@@ -1,0 +1,47 @@
+﻿$ErrorActionPreference = 'Stop'
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
+Write-Host "深度沟通 卸载器" -ForegroundColor Cyan
+Write-Host ""
+
+$profRoot = Join-Path $env:USERPROFILE '.dsh\profiles'
+if (-not (Test-Path $profRoot)) { Write-Host "这台机器上没有 DSH，无需卸载。"; exit 0 }
+
+Get-ChildItem $profRoot -Directory | ForEach-Object {
+    $pkgPath = Join-Path $_.FullName 'package.json'
+    if (-not (Test-Path $pkgPath)) { return }
+    $json = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $dirty = $false
+    if ($json.dependencies -and $json.dependencies.PSObject.Properties.Name -contains '@local/hold-talk') {
+        $json.dependencies.PSObject.Properties.Remove('@local/hold-talk'); $dirty = $true
+    }
+    if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
+        $b = @($json.dsh.profile.bundles) | Where-Object { $_ -ne '@local/hold-talk' }
+        $json.dsh.profile.bundles = $b; $dirty = $true
+    }
+    if ($dirty) {
+        Copy-Item $pkgPath "$pkgPath.bak-remove-deeptalk-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
+        [System.IO.File]::WriteAllText($pkgPath, ($json | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "已从配置移除：$pkgPath"
+    }
+    # 只删链接本身，绝不能递归删——它指向的是客户端里的 plugin，递归会把真身一起删掉
+    $nmPath = Join-Path $_.FullName 'node_modules\@local\hold-talk'
+    if (Test-Path $nmPath) {
+        [System.IO.Directory]::Delete($nmPath, $false)
+        Write-Host "已删除链接：$nmPath"
+    }
+}
+
+# 旧版本曾经往这里拷过一份副本，有就顺手清掉（新版不再用这个位置）
+$legacy = Join-Path $env:LOCALAPPDATA 'DeepTalk\hold-talk'
+if (Test-Path $legacy) {
+    Remove-Item $legacy -Recurse -Force
+    Write-Host "已清理旧版副本：$legacy"
+    $legacyParent = Split-Path $legacy -Parent
+    if ((Test-Path $legacyParent) -and -not (Get-ChildItem $legacyParent -Force)) { Remove-Item $legacyParent -Force }
+}
+
+Write-Host ""
+Write-Host "卸载完成。重启 DSH 后生效。" -ForegroundColor Green
+Write-Host "（客户端文件夹本身没动，里面的 plugin\ 还在，重新双击 深度沟通.exe 会自动接回去。）"
