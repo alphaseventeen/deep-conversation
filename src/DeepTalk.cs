@@ -38,6 +38,8 @@ static class Native
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool UnhookWindowsHookEx(IntPtr hhk);
     [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int vKey);
+    [DllImport("user32.dll")]
     public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
     [DllImport("kernel32.dll", CharSet = CharSet.Auto)]
     public static extern IntPtr GetModuleHandle(string lpModuleName);
@@ -104,8 +106,7 @@ class DeepTalkForm : Form
 
     // 按住 Pause：按下同时截图并让页面开始录音，抬起让页面停止录音并发送
     const int BridgePort = 49321;
-    Native.LowLevelKeyboardProc hookProc;   // 必须存字段，否则委托被回收
-    IntPtr hookHandle;
+    Timer keyPoll;                            // 20ms 轮询键状态（反作弊会拦全局钩子，m19320）
     System.Threading.Thread bridgeThread;
     volatile int held;               // 1 = Pause 正按着
     volatile int seq;                // 每次按下/抬起自增，便于页面识别边沿
@@ -113,6 +114,7 @@ class DeepTalkForm : Form
     string centerText;               // 居中显示的短提示（不滚动）
     volatile bool pressPending;      // Pause 已按下、但还没到最短按住时长
     volatile bool shotKeyDown;       // PrtSc 是否还按着，用来挡长按重复
+    bool pollVoice, pollShot;        // 上一轮轮询到的键状态，用来找边沿
     int pressTick;
     const int MinHoldMs = 250;
     const int MinRecordMs = 450;     // 录音态至少保持这么久，让页面轮询看得见（用户 m16002）
@@ -317,12 +319,15 @@ class DeepTalkForm : Form
         base.OnHandleCreated(e);
         uiCtx = System.Threading.SynchronizationContext.Current;
         InitShutter();
-        hookProc = HookCallback;
-        hookHandle = Native.SetWindowsHookEx(Native.WH_KEYBOARD_LL, hookProc,
-            Native.GetModuleHandle(null), 0);
-        Log(hookHandle != IntPtr.Zero
-            ? "[hot ] 成功钩子：" + KeyName(vkVoice) + " 按住说话，" + KeyName(vkShot) + " 截图"
-            : "[hot ] 失败 钩子 err=" + Marshal.GetLastWin32Error());
+        // 用轮询读键状态，不用 WH_KEYBOARD_LL 钩子。
+        // 原因：Easy Anti-Cheat 这类反作弊会在内核拦非管理员的全局键盘钩子，
+        // 钩子在桌面能用、进了游戏就收不到键（用户 m19320 实测）。
+        // GetAsyncKeyState 只读键状态，不挂钩子，绕得开。
+        keyPoll = new Timer();
+        keyPoll.Interval = 20;
+        keyPoll.Tick += delegate { PollKeys(); };
+        keyPoll.Start();
+        Log("[hot ] 开始轮询按键：" + KeyName(vkVoice) + " 按住说话，" + KeyName(vkShot) + " 截图");
         StartBridge();
         KeepOnTop();
         System.Threading.ThreadPool.QueueUserWorkItem(delegate { EnsurePluginLinked(); });   // 后台跑，别卡住首帧（m18932）
@@ -394,8 +399,7 @@ class DeepTalkForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (hookHandle != IntPtr.Zero) Native.UnhookWindowsHookEx(hookHandle);
-        hookHandle = IntPtr.Zero;
+        if (keyPoll != null) keyPoll.Stop();
         base.OnFormClosing(e);
     }
 
@@ -500,78 +504,83 @@ class DeepTalkForm : Form
         Log("[hot ] Pause 抬起 -> 停止录音并发送");
     }
 
-    IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    // 每 20ms 读一次两个键的物理状态，只在边沿上做事。
+    // 反作弊拦的是钩子，读键状态绕得开（用户 m19320）
+    void PollKeys()
     {
-        if (nCode >= 0)
+        try
         {
-            int msg = wParam.ToInt32();
-            int vk = Marshal.ReadInt32(lParam);
-            if (vk == vkVoice)
+            bool vDown = (Native.GetAsyncKeyState(vkVoice) & 0x8000) != 0;
+            bool sDown = (Native.GetAsyncKeyState(vkShot) & 0x8000) != 0;
+
+            if (vDown != pollVoice)
             {
-                bool down = msg == Native.WM_KEYDOWN_MSG || msg == Native.WM_SYSKEYDOWN_MSG;
-                bool up = msg == Native.WM_KEYUP_MSG || msg == Native.WM_SYSKEYUP_MSG;
-                if (down && held == 0 && !pressPending)
-                {
-                    // 先不告诉页面，等按住超过 MIN_HOLD_MS 才真的开始录音，
-                    // 避免误碰一下就触发（用户 m15968）
-                    pressPending = true;
-                    pressTick = Environment.TickCount;
-                }
-                else if (up)
-                {
-                    bool wasPending = pressPending;
-                    pressPending = false;
-                    int heldMs = Environment.TickCount - pressTick;
-
-                    // 刚好过门槛才抬起：先把开始补上，再走下面的延时结束，
-                    // 否则页面一次轮询就跨过两个边沿，看不到录音态（用户 m16002）
-                    if (held == 0 && wasPending && heldMs >= MinHoldMs)
-                    {
-                        held = 1;
-                        seq++;
-                        voiceHeld = true;
-                        voiceReleaseUntil = -1;
-                        holdStartTick = Environment.TickCount;
-                        Log("[hot ] Pause 按住 " + heldMs + "ms（刚到门槛）-> 开始录音");
-                    }
-
-                    if (held == 1)
-                    {
-                        int recMs = Environment.TickCount - holdStartTick;
-                        if (recMs < MinRecordMs)
-                        {
-                            pendingReleaseAt = holdStartTick + MinRecordMs;
-                            Log("[hot ] 录音只有 " + recMs + "ms，延到 " + MinRecordMs + "ms 再结束");
-                        }
-                        else
-                        {
-                            ReleaseVoice();
-                        }
-                    }
-                    else if (wasPending)
-                    {
-                        Log("[hot ] Pause 太短（" + heldMs + "ms < " + MinHoldMs + "ms），忽略");
-                    }
-                }
+                pollVoice = vDown;
+                if (vDown) OnVoiceDown(); else OnVoiceUp();
             }
-            else if (vk == vkShot)
+            if (sDown != pollShot)
             {
-                if (msg == Native.WM_KEYDOWN_MSG || msg == Native.WM_SYSKEYDOWN_MSG)
-                {
-                    // 长按 PrtSc 会不停重复 WM_KEYDOWN，用「键是否已按下」挡掉重复，
-                    // 而不是用时间窗——时间窗会把两次真按（间隔<400ms）中的第二次吞掉
-                    if (shotKeyDown) return Native.CallNextHookEx(hookHandle, nCode, wParam, lParam);
-                    shotKeyDown = true;
-                    Log("[hot ] PrtSc 按下 -> 截图");
-                    Shoot("prtsc");
-                }
-                else if (msg == Native.WM_KEYUP_MSG || msg == Native.WM_SYSKEYUP_MSG)
-                {
-                    shotKeyDown = false;
-                }
+                pollShot = sDown;
+                if (sDown) OnShotDown(); else shotKeyDown = false;   // 抬起要清掉，否则只响第一次
             }
         }
-        return Native.CallNextHookEx(hookHandle, nCode, wParam, lParam);
+        catch (Exception ex)
+        {
+            Log("[hot ] 轮询异常 " + ex.Message);
+        }
+    }
+
+    void OnVoiceDown()
+    {
+        if (held != 0 || pressPending) return;
+        // 先不告诉页面，等按住超过 MinHoldMs 才真的开始录音，避免误碰（用户 m15968）
+        pressPending = true;
+        pressTick = Environment.TickCount;
+    }
+
+    void OnVoiceUp()
+    {
+        bool wasPending = pressPending;
+        pressPending = false;
+        int heldMs = Environment.TickCount - pressTick;
+
+        // 刚好过门槛才抬起：先把开始补上，再走下面的延时结束，
+        // 否则页面一次轮询就跨过两个边沿，看不到录音态（用户 m16002）
+        if (held == 0 && wasPending && heldMs >= MinHoldMs)
+        {
+            held = 1;
+            seq++;
+            voiceHeld = true;
+            voiceReleaseUntil = -1;
+            holdStartTick = Environment.TickCount;
+            Log("[hot ] Pause 按住 " + heldMs + "ms（刚到门槛）-> 开始录音");
+        }
+
+        if (held == 1)
+        {
+            int recMs = Environment.TickCount - holdStartTick;
+            if (recMs < MinRecordMs)
+            {
+                pendingReleaseAt = holdStartTick + MinRecordMs;
+                Log("[hot ] 录音只有 " + recMs + "ms，延到 " + MinRecordMs + "ms 再结束");
+            }
+            else
+            {
+                ReleaseVoice();
+            }
+        }
+        else if (wasPending)
+        {
+            Log("[hot ] Pause 太短（" + heldMs + "ms < " + MinHoldMs + "ms），忽略");
+        }
+    }
+
+    void OnShotDown()
+    {
+        if (shotKeyDown) return;
+        shotKeyDown = true;
+        Log("[hot ] PrtSc 按下 -> 截图");
+        Shoot("prtsc");
     }
 
     // 极简 HTTP 桥：页面轮询 /hold 拿 held 状态（TcpListener，免去 HttpListener 的 URL ACL）
@@ -672,7 +681,7 @@ class DeepTalkForm : Form
                             if (amp > 0 && amp < end) end = amp;
                             try { t = Uri.UnescapeDataString(req.Substring(q + 2, end - (q + 2))); }
                             catch (Exception uex) { Log("[say ] 解码失败（URL 可能被截断）：" + uex.Message); t = ""; }
-                            if (t.Length > 2000) t = t.Substring(0, 2000) + "…";   // 超长会在 URL 上被截断
+            if (t.Length > 5000) t = t.Substring(0, 5000) + "…";   // 字幕上限 5000 字（用户 m19574）
                         }
                         bool centered = req.IndexOf("c=1", StringComparison.Ordinal) > 0;
                         Say(t, centered);
@@ -746,7 +755,7 @@ class DeepTalkForm : Form
                     centerText = text;
                     centerUntil = Environment.TickCount + ms;
                     voiceReleaseUntil = -1;      // 已经知道结果了，别再显示「识别中」（m15945）
-                    marquee = ""; marqueeX = 0; marqueeW = 0; marqueeLoops = 0;
+                    // 居中提示不取消正在滚的字幕：提示消失后字幕接着滚（用户 m19434）
                     // 居中提示不打断「分析中」：截图提示可能在生成过程中出现（用户 m18742）
                     Log("[say ] 居中提示 " + text);
                     Render();

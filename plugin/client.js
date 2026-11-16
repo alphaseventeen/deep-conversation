@@ -354,7 +354,7 @@ window.__ModuleLoader__.load({
           if (lastReply === null) { lastReply = text || ''; return; }
           if (!text || text === lastReply) return;
           lastReply = text;
-          const clipped = text.length > 1500 ? text.slice(0, 1500) + '……' : text;
+          const clipped = text.length > 5000 ? text.slice(0, 5000) + '……' : text;
           log('推回复到滚动条', clipped.length, '字');
           sayToPanel(clipped);
         }
