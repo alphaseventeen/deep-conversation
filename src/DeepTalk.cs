@@ -822,6 +822,7 @@ class DeepTalkForm : Form
             }
             // 按下要有回应：客户此刻在做「截图」这件事，条上就该显示它（用户 m18565 / m18568）
             Say("截图已发送", true, 1500);
+            thinking = true; thinkStart = Environment.TickCount;   // 截完就进分析中，别先闪回待命（用户 m19715）
             // 按下不再响提示音：改成按住说话后，每次按键都响一声太吵（用户 m15513）
         }
         catch (Exception ex)
