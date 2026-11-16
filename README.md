@@ -1,4 +1,4 @@
-# 深度沟通 DeepTalk v1.0
+# 深度沟通 DeepTalk v1.0.1
 
 一条贴在屏幕边上的极简字幕条。按一下 **PrtSc** 把当前画面送出去，AI 读完把结论写回来，字幕从右往左滚三遍，然后回到待命。按住 **Pause** 说话，松开就自动识别并发送。
 
@@ -8,7 +8,7 @@
 
 | 渠道 | 地址 | 说明 |
 | --- | --- | --- |
-| GitHub（推荐） | [Releases v1.0](https://github.com/alphaseventeen/deeptalk/releases/tag/v1.0) | 源码、历史版本、校验和都在这里 |
+| GitHub（推荐） | [Releases v1.0.1](https://github.com/alphaseventeen/deeptalk/releases/tag/v1.0.1) | 源码、历史版本、校验和都在这里 |
 | 百度网盘 | [深度沟通客户端V1.0.zip](https://pan.baidu.com/s/1p5vLMzVSoqqbcyX1V1JYcA?pwd=8888)（提取码 8888） | 国内直连，内容与 Release 相同 |
 
 唯一纯净下载来源：Bilibili @Alphaseventeen。本软件源码公开、永久免费、禁止商用。
