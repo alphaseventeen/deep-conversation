@@ -9,6 +9,8 @@ window.__ModuleLoader__.load({
     const BRIDGE_URL = 'http://127.0.0.1:49321/hold';
     const BRIDGE_BASE = 'http://127.0.0.1:49321';
     const POLL_MS = 120;
+    // 诊断通道：把一句话写进面板日志（放在工厂作用域，供 onScreenshot / watchBusy 共用）
+    const dbg = (m) => { try { void fetch(BRIDGE_BASE + '/dbg?t=' + encodeURIComponent(String(m)), { cache: 'no-store' }); } catch (e) { } };
     const SEND_TIMEOUT_MS = 30000;
 
     const START_LABELS = ['开始录音', '重新录音', 'Start recording', 'Record again', '听写', 'Dictate'];
@@ -17,6 +19,34 @@ window.__ModuleLoader__.load({
 
     function log(...args) {
       console.info('[hold-talk]', ...args);
+    }
+
+    // 角标文案跟着控制台里选的语言走：简中＝中文，繁中＝繁体，其余一律英文
+    const BADGE = {
+      zh: {
+        online: '深度沟通已连接',
+        onlineTitle: '按住 Pause 录音并自动发送，PrtSc 截图',
+        offline: '深度沟通未开启',
+        offlineTitle: '没有连上深度沟通的本地桥，先启动 深度沟通.exe',
+      },
+      zhTW: {
+        online: '深度溝通已連接',
+        onlineTitle: '按住 Pause 錄音並自動傳送，PrtSc 截圖',
+        offline: '深度溝通未開啟',
+        offlineTitle: '沒有連上深度溝通的本機橋，先啟動 深度溝通.exe',
+      },
+      en: {
+        online: 'Deep Conversation ON',
+        onlineTitle: 'Hold Pause to record and send; PrtSc to screenshot',
+        offline: 'Deep Conversation OFF',
+        offlineTitle: 'Local bridge unreachable — start 深度沟通.exe first',
+      },
+    };
+
+    function badgeFor(lang) {
+      if (lang === 'zh') return BADGE.zh;
+      if (lang === 'zhTW') return BADGE.zhTW;
+      return BADGE.en;
     }
 
     // 让深度沟通的滚动条显示一句话（例如识别失败的原因）
@@ -141,9 +171,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function attachmentCount() {
-      return document.querySelectorAll('[data-dsh-attachment], [class*="ttachment"]').length;
-    }
 
     function Badge(props) {
       return h(
@@ -219,7 +246,7 @@ window.__ModuleLoader__.load({
             if (!recording && Date.now() - started > 6000) {
               stopWaiting();
               log('录音已收起 6 秒仍没有文字，判定没识别到');
-              sayToPanel('未识别到语音', true);
+              sayToPanel(panelLang === 'en' ? 'No speech detected' : '未识别到语音', true);
               return;
             }
             if (Date.now() - started > 20000) {
@@ -261,6 +288,14 @@ window.__ModuleLoader__.load({
           }, 1000);
         }
 
+        // 按得太短（<250ms）＝误碰：点取消，不发（m21374 把防误碰从「延迟开始」改成「事后丢弃」）
+        function onCancel() {
+          setVoicePhase('');
+          const cancel = findButton(['取消', 'Cancel']);
+          if (cancel) { cancel.click(); log('按住太短，已取消这次录音'); }
+          else log('按住太短，但没找到取消按钮');
+        }
+
         // 松开时录音界面可能还没渲染完，重试最多 2 秒再放弃（用户 m16036）
         function onRelease() {
           setVoicePhase('transcribing');
@@ -275,8 +310,8 @@ window.__ModuleLoader__.load({
               waitForTranscriptAndSend(baseline);
               return;
             }
-            if (++tries > 20) {
-              log('2 秒内始终没有停止按钮，这次不算录音');
+            if (++tries > 50) {
+              log('5 秒内始终没有停止按钮，这次不算录音');
               return;
             }
             setTimeout(attempt, 100);
@@ -296,7 +331,6 @@ window.__ModuleLoader__.load({
               sayToPanel('找不到输入框，截图没有发出去', true);
               return;
             }
-            const before = attachmentCount();
             const file = await fetchShot(name);
             log('取到截图', file.name, file.size, '字节');
             // 只走一条路：粘贴发出去就不再拖放，避免同一张图进两次（m16920）
@@ -306,8 +340,6 @@ window.__ModuleLoader__.load({
               dropFile(input.el, file);
             }
             await new Promise((r) => setTimeout(r, 500));
-            const after = attachmentCount();
-            log('附件数', before, '->', after);
             await new Promise((r) => setTimeout(r, 500));
             const how = submit(input);
             log('截图已用' + how + '发送：', file.name);
@@ -372,9 +404,17 @@ window.__ModuleLoader__.load({
         // ---- DSH 在思考 → 面板显示「分析中」----
         let lastBusy = null;
 
+        let busyDbg = 0;
         async function watchBusy() {
           try {
             const busy = !!document.querySelector('[data-streaming]');
+            if (busyDbg++ % 10 === 0) {
+              try {
+                const steps = document.querySelectorAll('[data-chat-flow-kind="assistant-step"]').length;
+                const strip = document.querySelectorAll('[data-streaming]').length;
+                dbg('watchBusy streaming=' + (busy ? 1 : 0) + ' n=' + strip + ' steps=' + steps + ' last=' + (lastBusy ? 1 : 0));
+              } catch (e2) { }
+            }
             if (busy !== lastBusy) {
               lastBusy = busy;
               if (busy) setVoicePhase('');   // 开始思考＝这条已经发出去了，语音阶段收尾
@@ -383,15 +423,27 @@ window.__ModuleLoader__.load({
           } catch (e) {}
         }
 
+        let panelLang = 'zh';   // 面板告诉我们的界面语言
+        let badgeLang = '';     // 上次画角标时用的语言
+
+        function paintBadge(onlineState) {
+          const t = badgeFor(panelLang);
+          if (onlineState) setBadge(t.online, t.onlineTitle);
+          else setBadge(t.offline, t.offlineTitle);
+          badgeLang = panelLang;
+        }
+
         async function poll() {
           try {
             const response = await fetch(BRIDGE_URL, { cache: 'no-store' });
             const data = await response.json();
             if (!online) {
               online = true;
-              setBadge('深度沟通', '深度沟通已连接：按住 Pause 录音并自动发送，PrtSc 截图');
+              paintBadge(true);
               log('桥已连接');
             }
+            if (typeof data.lang === 'string' && data.lang) panelLang = data.lang;
+            if (online && badgeLang !== panelLang) paintBadge(true);
             const shot = Number(data.shot) || 0;
             if (lastShot === null) lastShot = shot;
             else if (shot !== lastShot) {
@@ -407,11 +459,11 @@ window.__ModuleLoader__.load({
             lastSeq = seq;
             lastHeld = held;
             if (rising) onPress();
-            else if (falling) onRelease();
+            else if (falling) { if ((Number(data.holdMs) || 0) < 250) onCancel(); else onRelease(); }
           } catch (error) {
             if (online) {
               online = false;
-              setBadge('深度沟通（未连接）', '没有连上深度沟通的本地桥，先启动 深度沟通.exe');
+              paintBadge(false);
               log('桥断开：', String(error && error.message));
             }
           }
@@ -421,7 +473,31 @@ window.__ModuleLoader__.load({
           const timer = setInterval(poll, POLL_MS);
           void poll();
           const replyTimer = setInterval(watchReplies, 700);
-          const busyTimer = setInterval(watchBusy, 500);
+          // 「分析中」改为监听页面变化（m21302），带诊断：把回调次数与异常写进面板日志
+          let mutCount = 0;
+          let busyPending = null;
+          const scheduleBusy = () => {
+            if (busyPending) return;
+            busyPending = setTimeout(() => {
+              busyPending = null;
+              try { void watchBusy(); } catch (e) { dbg('watchBusy threw: ' + String(e && e.message)); }
+            }, 80);
+          };
+          let busyObserver = null;
+          try {
+            busyObserver = new MutationObserver(() => {
+              mutCount++;
+              if (mutCount <= 3 || mutCount % 200 === 0) dbg('mut #' + mutCount);
+              scheduleBusy();
+            });
+            busyObserver.observe(document.body, {
+              childList: true, subtree: true, characterData: true,
+              attributes: true, attributeFilter: ['data-streaming'],
+            });
+            dbg('observer started, body=' + (document.body ? 'ok' : 'null'));
+          } catch (e) { dbg('observer failed: ' + String(e && e.message)); }
+          const busyTimer = busyObserver ? null : setInterval(watchBusy, 500);
+          dbg('mode=' + (busyObserver ? 'observer' : 'poll'));
           // 「分析中」由页面按 DSH 是否真的在思考来推送，不再由截图触发（m17391）
           void watchBusy();
           return () => {
@@ -432,7 +508,7 @@ window.__ModuleLoader__.load({
         });
 
         function BadgeHost() {
-          const [state, setLocal] = React.useState({ text: '深度沟通', title: '正在连接深度沟通…' });
+          const [state, setLocal] = React.useState({ text: badgeFor(panelLang).offline, title: badgeFor(panelLang).offlineTitle });
           React.useEffect(() => {
             setStatus = setLocal;
             return () => {

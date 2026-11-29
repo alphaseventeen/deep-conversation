@@ -26,6 +26,8 @@ static class Native
 
     public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
     public const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+    public const int SW_HIDE = 0, SW_SHOWNA = 8;
     public const int WM_HOTKEY = 0x0312;
     public const uint VK_PAUSE = 0x13;
     public const int HOT_ID = 0x9101;
@@ -112,16 +114,15 @@ class DeepTalkForm : Form
     volatile int seq;                // 每次按下/抬起自增，便于页面识别边沿
     volatile bool voiceHeld;         // 面板上显示「读取语音中……」
     string centerText;               // 居中显示的短提示（不滚动）
-    volatile bool pressPending;      // Pause 已按下、但还没到最短按住时长
+        volatile int lastHoldMs;
+        string voiceMode = "hold";   // hold=按住说话；click=点一下开始、再点一下结束（m21423）    // 上一次按住时长（ms），页面据此决定发送还是丢弃（m21374）      // Pause 已按下、但还没到最短按住时长
     volatile bool shotKeyDown;       // PrtSc 是否还按着，用来挡长按重复
-    bool pollVoice, pollShot;        // 上一轮轮询到的键状态，用来找边沿
-    int pressTick;
-    const int MinHoldMs = 250;
-    const int MinRecordMs = 450;     // 录音态至少保持这么久，让页面轮询看得见（用户 m16002）
+    bool pollVoice, pollShot, pollToggle;        // 上一轮轮询到的键状态，用来找边沿
+    bool barHidden;                  // 字幕条是否被 Insert 收起来了
     int holdStartTick;
-    int pendingReleaseAt;
     int vkVoice = 0x13;              // 语音键，可在控制台改（config.json）
     int vkShot = 0x2C;               // 截图键，同上
+    int vkToggle = 0x2D;             // 显示 / 隐藏字幕条，同上（Insert）
     string cfgFile;
     int scrollSpeed;        // 弹幕速度档位 -7~7，0 为默认（m17560）
     int uiW = W, uiH = H;   // 条的长宽（逻辑像素，乘 dpi 后生效）（m17623）
@@ -132,7 +133,11 @@ class DeepTalkForm : Form
     int centerUntil = -1;
     int voiceReleaseUntil = -1;      // 松开后短暂显示「识别中……」（现在由页面推 /voice 决定，保留仅为兼容）
     volatile string voicePhase = "";  // 页面推来的语音阶段：recording / transcribing / 空
-    volatile int shotSeq;            // 每截一张图加一（页面靠它判断有没有新图）
+    volatile int shotSeq;    // 每截一张图加一（页面靠它判断有没有新图）
+    string lang = "zh";   // 控制台选的界面语言，只影响条上显示的字
+    static string curFamily = "宋体";   // 当前字族：按语言换，宋体里没有阿拉伯/泰/韩字形
+    byte constAlpha = 255;   // 整条透明度（BLENDFUNCTION.SourceConstantAlpha），255=不透明
+    volatile int bridgeHits;         // 桥被访问的次数，只用于本机测请求频率
     volatile string lastShotPath = "";   // 最近一张截图的完整路径，供 /shot/img 返回
 
     static Color Hue(double h, int alpha)
@@ -185,10 +190,9 @@ class DeepTalkForm : Form
     float marqueeX;
     float marqueeW;
     int marqueeLoops;   // 已循环遍数，满 3 遍恢复 LIVE
+    string lastText = "";   // 上一条字幕，供鼠标点击重播
     bool thinking;      // 刚按过 LIVE、字幕还没回来，显示「分析中」
-    int thinkStart;     // 进入「分析中」的时刻（仅用于日志）
     int bridgeBeat;     // 桥最后一次被页面访问的时刻，用来判断页面还在不在
-    int clickLockUntil; // 点击后 2 秒冷却，期间按钮不可再点
     int rollProbe;
 
     public DeepTalkForm()
@@ -198,9 +202,7 @@ class DeepTalkForm : Form
         // 本插件的截图和日志都收在 深度沟通 文件夹里，不再散到项目根的 shots / logs
         // 截图存到「图片\深度沟通」，用户能在相册里直接找到（m16415）
         string pics = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-        shotDir = string.IsNullOrEmpty(pics) ? Path.Combine(root, "深度沟通", "shots") : Path.Combine(pics, "深度沟通");
         string logDir = Path.Combine(dataDir, "logs");
-        Directory.CreateDirectory(shotDir);
         Directory.CreateDirectory(logDir);
         logFile = Path.Combine(logDir, "deeptalk_" + DateTime.Now.ToString("yyyyMMdd") + ".log");
 
@@ -208,7 +210,14 @@ class DeepTalkForm : Form
         shiftFile = Path.Combine(dataDir, "偏移.txt");
         cfgFile = Path.Combine(dataDir, "config.json");
         LoadKeyConfig();
-        posFile = Path.Combine(dataDir, "位置.txt");
+        // 英文版用英文文件名，中文版保持原样（用户要求两套互不干扰）
+        bool enNames = (lang == "en");
+        shotDir = string.IsNullOrEmpty(pics)
+            ? Path.Combine(root, enNames ? "Deep Conversation" : "深度沟通", "shots")
+            : Path.Combine(pics, enNames ? "Deep Conversation" : "深度沟通");
+        Directory.CreateDirectory(shotDir);
+        if (enNames) shiftFile = Path.Combine(dataDir, "offset.txt");
+        posFile = Path.Combine(dataDir, enNames ? "position.txt" : "位置.txt");
         try
         {
         }
@@ -228,7 +237,7 @@ class DeepTalkForm : Form
             if (dpi < 1f || dpi > 4f) dpi = 1f;
         }
 
-        Text = "深度沟通";
+        Text = (lang == "en") ? "Deep Conversation" : "深度沟通";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = true;
@@ -301,17 +310,36 @@ class DeepTalkForm : Form
 
     int MarqueeTargetLoops()
     {
-        // 一段话几百个像素宽就滚三遍，整段回复只滚一遍，免得客户盯着等好几分钟
-        if (marqueeW > 9000f) return 1;
-        if (marqueeW > 4500f) return 2;
-        return 3;
+        // 新字幕一律只滚一遍（用户 m21190）
+        return 1;
     }
 
     void KeepOnTop()
     {
         if (!IsHandleCreated) return;
+        // 收起状态下不能再带 SWP_SHOWWINDOW 来一次，否则会把它又显示出来
+        if (barHidden) return;
         Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0,
             Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+    }
+
+    // Insert：把整条收起来 / 再放出来。隐藏用 SW_HIDE（不占点击），
+    // 显示用 SW_SHOWNA（不抢焦点）再查一次置顶，避免被别的窗口压下去。
+    void ToggleBar()
+    {
+        if (!IsHandleCreated) return;
+        barHidden = !barHidden;
+        if (barHidden)
+        {
+            Native.ShowWindow(Handle, Native.SW_HIDE);
+            Log("[ui  ] Insert -> 隐藏字幕条");
+        }
+        else
+        {
+            Native.ShowWindow(Handle, Native.SW_SHOWNA);
+            KeepOnTop();
+            Log("[ui  ] Insert -> 显示字幕条");
+        }
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -441,19 +469,28 @@ class DeepTalkForm : Form
             if (s.Length < 8 || !s.EndsWith("}")) return;
             vkShot = ReadJsonInt(s, "shot", vkShot);
             vkVoice = ReadJsonInt(s, "voice", vkVoice);
+            vkToggle = ReadJsonInt(s, "toggle", vkToggle);
             scrollSpeed = ReadJsonInt(s, "speed", 0);
             fontName = ReadJsonText(s, "face").IndexOf("song", StringComparison.OrdinalIgnoreCase) >= 0 ? "宋体" : "黑体";   // 默认黑体（m18100）
             blackText = ReadJsonText(s, "color").IndexOf("black", StringComparison.OrdinalIgnoreCase) >= 0;
+            voiceMode = ReadJsonText(s, "voiceMode").IndexOf("click", StringComparison.OrdinalIgnoreCase) >= 0 ? "click" : "hold";
             int fk = ReadJsonInt(s, "font", 100);
             if (fk >= 50 && fk <= 1000) fontK = fk / 100f;
             Log("[cfg ] 字体=" + (int)(fontK * 100) + "% 颜色=" + (blackText ? "黑" : "白") + " 字形=" + fontName);
+            string lc = ReadJsonText(s, "lang").Trim();
+            lang = Array.IndexOf(BarCodes, lc) >= 0 ? lc : "zh";
+            curFamily = FamilyForLang();
+            int av = ReadJsonInt(s, "alpha", 100);   // 整条透明度 0~100
+            if (av < 0) av = 0;
+            if (av > 100) av = 100;
+            constAlpha = (byte)Math.Round(av * 2.55);
             int w = ReadJsonInt(s, "w", uiW);
             int h = ReadJsonInt(s, "h", uiH);
             if (w >= 400 && w <= 3000) uiW = w;
             if (h >= 40 && h <= 800) uiH = h;
             if (scrollSpeed < -7) scrollSpeed = -7;
             if (scrollSpeed > 7) scrollSpeed = 7;
-            Log("[cfg ] 按键：截图=" + KeyName(vkShot) + " 语音=" + KeyName(vkVoice) + " 速度=" + scrollSpeed + " 尺寸=" + uiW + "x" + uiH);
+            Log("[cfg ] 按键：截图=" + KeyName(vkShot) + " 语音=" + KeyName(vkVoice) + " 速度=" + scrollSpeed + " 尺寸=" + uiW + "x" + uiH + " 透明度=" + ((int)Math.Round(constAlpha / 2.55)) + "%");
         }
         catch (Exception ex) { Log("[cfg ] 读取失败 " + ex.Message); }
     }
@@ -496,7 +533,7 @@ class DeepTalkForm : Form
     }
 
     void ReleaseVoice()
-    {        pendingReleaseAt = 0;
+    {
         held = 0;
         seq++;
         voiceHeld = false;
@@ -512,6 +549,13 @@ class DeepTalkForm : Form
         {
             bool vDown = (Native.GetAsyncKeyState(vkVoice) & 0x8000) != 0;
             bool sDown = (Native.GetAsyncKeyState(vkShot) & 0x8000) != 0;
+            bool tDown = (Native.GetAsyncKeyState(vkToggle) & 0x8000) != 0;
+
+            if (tDown != pollToggle)
+            {
+                pollToggle = tDown;
+                if (tDown) ToggleBar();
+            }
 
             if (vDown != pollVoice)
             {
@@ -532,47 +576,37 @@ class DeepTalkForm : Form
 
     void OnVoiceDown()
     {
-        if (held != 0 || pressPending) return;
-        // 先不告诉页面，等按住超过 MinHoldMs 才真的开始录音，避免误碰（用户 m15968）
-        pressPending = true;
-        pressTick = Environment.TickCount;
+        if (voiceMode == "click")
+        {
+            if (held != 0)
+            {
+                lastHoldMs = Environment.TickCount - holdStartTick;
+                ReleaseVoice();
+                Log("[hot ] 点击模式：结束录音（" + lastHoldMs + "ms）");
+                return;
+            }
+            held = 1; seq++; voiceHeld = true; voiceReleaseUntil = -1;
+            holdStartTick = Environment.TickCount;
+            Log("[hot ] 点击模式：开始录音");
+            return;
+        }
+        if (held != 0) return;
+        // 零延迟：按下就通知页面开始录音（m21374），误碰由页面在抬起时按 holdMs 丢弃
+        held = 1;
+        seq++;
+        voiceHeld = true;
+        voiceReleaseUntil = -1;
+        holdStartTick = Environment.TickCount;
+        Log("[hot ] Pause 按下 -> 开始录音（零延迟）");
     }
 
     void OnVoiceUp()
     {
-        bool wasPending = pressPending;
-        pressPending = false;
-        int heldMs = Environment.TickCount - pressTick;
-
-        // 刚好过门槛才抬起：先把开始补上，再走下面的延时结束，
-        // 否则页面一次轮询就跨过两个边沿，看不到录音态（用户 m16002）
-        if (held == 0 && wasPending && heldMs >= MinHoldMs)
-        {
-            held = 1;
-            seq++;
-            voiceHeld = true;
-            voiceReleaseUntil = -1;
-            holdStartTick = Environment.TickCount;
-            Log("[hot ] Pause 按住 " + heldMs + "ms（刚到门槛）-> 开始录音");
-        }
-
-        if (held == 1)
-        {
-            int recMs = Environment.TickCount - holdStartTick;
-            if (recMs < MinRecordMs)
-            {
-                pendingReleaseAt = holdStartTick + MinRecordMs;
-                Log("[hot ] 录音只有 " + recMs + "ms，延到 " + MinRecordMs + "ms 再结束");
-            }
-            else
-            {
-                ReleaseVoice();
-            }
-        }
-        else if (wasPending)
-        {
-            Log("[hot ] Pause 太短（" + heldMs + "ms < " + MinHoldMs + "ms），忽略");
-        }
+        if (voiceMode == "click") return;
+        if (held == 0) return;
+        lastHoldMs = Environment.TickCount - holdStartTick;
+        ReleaseVoice();
+        Log("[hot ] Pause 抬起，录音 " + lastHoldMs + "ms");
     }
 
     void OnShotDown()
@@ -624,6 +658,7 @@ class DeepTalkForm : Form
                     if (n <= 0) continue;
                     string req = Encoding.ASCII.GetString(buffer, 0, n);
                     bridgeBeat = Environment.TickCount;
+                    bridgeHits++;   // 只用来数请求频率（本机验 Worker 是否被节流），不参与任何判定
                     // /shot/img 直接把最近一张截图当 PNG 返回，页面插件取走去贴进输入框
                     if (req.StartsWith("GET /shot/img", StringComparison.Ordinal))
                     {
@@ -667,7 +702,21 @@ class DeepTalkForm : Form
                         bool busy = req.IndexOf("v=1", StringComparison.Ordinal) > 0;
                         SetBusy(busy);
                     }
-                    // /say?t=... 让页面把一句话塞进滚动条（例如「未识别到语音」）
+                    // /dbg?t=... 只记日志，用于诊断页面侧问题（m21302）
+                    if (req.StartsWith("GET /dbg", StringComparison.Ordinal))
+                    {
+                        string d = "";
+                        int qd = req.IndexOf("t=", StringComparison.Ordinal);
+                        if (qd > 0)
+                        {
+                            int endd = req.IndexOf(' ', qd);
+                            if (endd < 0) endd = req.IndexOf('\r', qd);
+                            if (endd < 0) endd = req.Length;
+                            try { d = Uri.UnescapeDataString(req.Substring(qd + 2, endd - (qd + 2))); } catch { d = "(decode fail)"; }
+                        }
+                        if (d.Length > 300) d = d.Substring(0, 300);
+                        Log("[dbg ] " + d);
+                    }                    // /say?t=... 让页面把一句话塞进滚动条（例如「未识别到语音」）
                     if (req.StartsWith("GET /say", StringComparison.Ordinal))
                     {
                         string t = "";
@@ -686,7 +735,7 @@ class DeepTalkForm : Form
                         bool centered = req.IndexOf("c=1", StringComparison.Ordinal) > 0;
                         Say(t, centered);
                     }
-                    string body = "{\"held\":" + held + ",\"seq\":" + seq + ",\"shot\":" + shotSeq + ",\"name\":" + (string.IsNullOrEmpty(lastShotPath) ? "\"\"" : "\"" + Path.GetFileName(lastShotPath).Replace("\\", "\\\\") + "\"") + "}";
+                    string body = "{\"held\":" + held + ",\"seq\":" + seq + ",\"lang\":\"" + lang + "\",\"shot\":" + shotSeq + ",\"hits\":" + bridgeHits + ",\"holdMs\":" + lastHoldMs + ",\"name\":" + (string.IsNullOrEmpty(lastShotPath) ? "\"\"" : "\"" + Path.GetFileName(lastShotPath).Replace("\\", "\\\\") + "\"") + "}";
                     string head = "HTTP/1.1 200 OK\r\n"
                                 + "Content-Type: application/json; charset=utf-8\r\n"
                                 + "Access-Control-Allow-Origin: *\r\n"
@@ -731,7 +780,7 @@ class DeepTalkForm : Form
                 if (!busy) return;
                 if (thinking) return;
                 thinking = true;
-                thinkStart = Environment.TickCount;
+                
                 Log("[busy] DSH 开始思考");
                 Render();
             });
@@ -763,6 +812,7 @@ class DeepTalkForm : Form
                 }
                 thinking = false;            // 回复到了，退出「分析中」（m17316）
                 marquee = text;
+                lastText = text;             // 记下上一条，供鼠标点击重播（m21117）
                 float sc0 = 2f * dpi;
                 using (Bitmap tmp = new Bitmap(1, 1))
                 using (Graphics gg = Graphics.FromImage(tmp))
@@ -821,8 +871,8 @@ class DeepTalkForm : Form
                 shotSeq++;
             }
             // 按下要有回应：客户此刻在做「截图」这件事，条上就该显示它（用户 m18565 / m18568）
-            Say("截图已发送", true, 1500);
-            thinking = true; thinkStart = Environment.TickCount;   // 截完就进分析中，别先闪回待命（用户 m19715）
+            Say(L("截图已保存", "Screenshot saved"), true, 1200);   // 只报"存下来了"，发没发出去由插件回执（m20412）
+            thinking = true; // 截完就进分析中，别先闪回待命（用户 m19715）
             // 按下不再响提示音：改成按住说话后，每次按键都响一声太吵（用户 m15513）
         }
         catch (Exception ex)
@@ -942,14 +992,25 @@ class DeepTalkForm : Form
                 if (thinking)
                 {
                     thinking = false;
-                    clickLockUntil = 0;
                     Log("[roll] 取消分析");
                     Render();
                     return;
                 }
-                if (Environment.TickCount < clickLockUntil) return;   // 冷却中，忽略
-                clickLockUntil = Environment.TickCount + 2000;
-                Shoot("button");
+                // 鼠标点击不再截图：键盘负责截图，鼠标负责看（用户 m21117）
+                // 待命状态下点一下＝把上一条字幕重播一遍
+                if (lastText.Length > 0)
+                {
+                    marquee = lastText;
+                    marqueeX = ClientSize.Width;
+                    marqueeLoops = 0;
+                    float sc1 = 2f * dpi;
+                    using (Bitmap tmp1 = new Bitmap(1, 1))
+                    using (Graphics gg1 = Graphics.FromImage(tmp1))
+                    using (Font bf1 = new Font(fontName, 8f, FontStyle.Bold, GraphicsUnit.Point))
+                        marqueeW = (float)Math.Ceiling(gg1.MeasureString(marquee, bf1).Width) * sc1 * fontK;
+                    Log("[ui ] 重播上一条字幕 " + marquee.Length + " 字");
+                    Render();
+                }
             }
         }
         base.OnMouseDown(e);
@@ -987,13 +1048,14 @@ class DeepTalkForm : Form
     // 小字号硬边渲染后邻近插值放大＝像素风字体效果
     static void DrawPixelText(Graphics g, string text, float cx, float cy, float pt, Color color, float scale)
     {
+        string famName = curFamily;
         float s2 = Math.Max(1f, (float)Math.Round(scale));
         // 黑体直接按目标尺寸出字，不做“小图放大”那一步（m18027）
         bool smooth = fontName == "黑体";
         float emPt = smooth ? pt * s2 : pt;
         float drawScale = smooth ? 1f : s2;
         scale = s2;
-        using (Font f = new Font(fontName, emPt, FontStyle.Bold, GraphicsUnit.Point))
+        using (Font f = new Font(famName, emPt, FontStyle.Bold, GraphicsUnit.Point))
         {
             Size sz;
             using (Bitmap probe = new Bitmap(1, 1))
@@ -1040,6 +1102,41 @@ class DeepTalkForm : Form
     }
 
     // 把 surface 推给系统。alpha 为 0 的地方看不见，但窗口仍是完整矩形，点击不会漏下去。
+    // 界面语言：控制台里选的 zh / en，只影响条上显示的文字
+    // 条上只显示四个词，按控制台选的语言查这张表
+    static readonly string[] BarCodes = { "zh", "zhTW", "en", "ja", "ko", "fr", "de", "ru", "es", "ar", "th", "vi", "it", "pt", "pl" };
+    static readonly string[,] BarTr = new string[,]
+    {
+        { "待命中", "待命中", "Standby", "待機中", "대기 중", "En attente", "Bereit", "Ожидание", "En espera", "في الانتظار", "รออยู่", "Chờ", "In attesa", "Em espera", "Oczekiwanie" },
+        { "读取语音中", "讀取語音中", "Listening", "音声を読み取り中", "음성 읽는 중", "Écoute", "Höre zu", "Слушаю", "Escuchando", "يستمع", "กำลังฟัง", "Đang nghe", "In ascolto", "A ouvir", "Słucham" },
+        { "分析中", "分析中", "Thinking", "考え中", "생각 중", "Réflexion", "Denkt", "Думаю", "Pensando", "يفكر", "กำลังคิด", "Đang nghĩ", "Sto pensando", "A pensar", "Myślę" },
+        { "截图已保存", "截圖已儲存", "Screenshot saved", "スクショ保存済み", "스크린샷 저장됨", "Capture enregistrée", "Screenshot gespeichert", "Снимок сохранён", "Captura guardada", "تم حفظ اللقطة", "บันทึกภาพแล้ว", "Đã lưu ảnh", "Schermata salvata", "Captura guardada", "Zrzut zapisany" },
+    };
+
+    int BarRow(string zh)
+    {
+        for (int i = 0; i < BarTr.GetLength(0); i++) if (BarTr[i, 0] == zh) return i;
+        return -1;
+    }
+
+    // 有些文字宋体里没有字形（阿拉伯、泰、韩），按语言换一个系统自带的字族
+    string FamilyForLang()
+    {
+        switch (lang)
+        {
+            case "ja": return "Meiryo";
+            case "ko": return "Malgun Gothic";
+            case "ar": return "Segoe UI";
+            case "th": return "Leelawadee UI";
+            default: return fontName;
+        }
+    }
+    string L(string zh, string en)
+    {
+        int idx = Array.IndexOf(BarCodes, lang); if (idx < 0) idx = 0;
+        int row = BarRow(zh); if (row >= 0) return BarTr[row, idx];
+        return idx == 2 ? en : zh;
+    }
     void PushLayered()
     {
         if (surface == null) return;
@@ -1056,7 +1153,7 @@ class DeepTalkForm : Form
         Native.BLENDFUNCTION bf = new Native.BLENDFUNCTION();
         bf.BlendOp = 0;                 // AC_SRC_OVER
         bf.BlendFlags = 0;
-        bf.SourceConstantAlpha = 255;   // 逐像素 alpha 由位图自带
+        bf.SourceConstantAlpha = constAlpha;   // 整条透明度，逐像素 alpha 仍由位图自带
         bf.AlphaFormat = Native.AC_SRC_ALPHA;
 
         Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref bf, Native.ULW_ALPHA);
@@ -1113,19 +1210,6 @@ class DeepTalkForm : Form
         // 每 40ms 推进滚动
     void ScrollTick()
     {
-        if (pendingReleaseAt != 0 && Environment.TickCount >= pendingReleaseAt) ReleaseVoice();
-
-        // 按住超过最短时长才正式进入录音态，轻碰一下不算（用户 m15968）
-        if (pressPending && !voiceHeld && Environment.TickCount - pressTick >= MinHoldMs)
-        {
-            pressPending = false;
-            held = 1;
-            seq++;
-            voiceHeld = true;
-            voiceReleaseUntil = -1;
-            holdStartTick = Environment.TickCount;
-            Log("[hot ] Pause 按住 " + MinHoldMs + "ms -> 开始录音");
-        }
 
         rollProbe++;
         if (rollProbe >= 12)
@@ -1243,9 +1327,9 @@ class DeepTalkForm : Form
         // 先定状态字：录音 / 转写 / 思考 时，状态压过滚动中的旧字幕（用户 m18541：旧字幕还在滚，按住键没变「读取语音中」）
         string idle = null;
         if (voiceHeld || voicePhase == "recording")
-            idle = "读取语音中" + new string('.', 1 + (Environment.TickCount / 350) % 6);
+            idle = L("读取语音中", "Listening") + new string('.', 1 + (Environment.TickCount / 350) % 6);
         else if (voicePhase == "transcribing")
-            idle = "分析中" + new string('.', 1 + (Environment.TickCount / 350) % 6);
+            idle = L("分析中", "Thinking") + new string('.', 1 + (Environment.TickCount / 350) % 6);
         else if (thinking)
         {
             if (Environment.TickCount - bridgeBeat > 5000)    // 页面不在了，就别再显示「分析中」
@@ -1254,7 +1338,7 @@ class DeepTalkForm : Form
                 Log("[roll] 分析中 超时 回到待命");
             }
             else
-                idle = "分析中" + new string('.', 1 + (Environment.TickCount / 350) % 6);
+                idle = L("分析中", "Thinking") + new string('.', 1 + (Environment.TickCount / 350) % 6);
         }
 
         if (centerOn)
@@ -1283,26 +1367,20 @@ class DeepTalkForm : Form
         }
         else
         {
-            // 待命态：3.6 秒一个呼吸周期，透明度 120~255 缓慢起落；点击后的 2 秒冷却期压暗到 70
-            bool cooling = Environment.TickCount < clickLockUntil;
-            int ba;
-            if (cooling) ba = 70;
-            else
-            {
-                double ph = (Environment.TickCount % 3600) / 3600.0 * Math.PI * 2.0;
-                ba = (int)Math.Round(187.5 + 67.5 * Math.Sin(ph));
-                if (ba < 120) ba = 120; else if (ba > 255) ba = 255;
-            }
+            // 待命态：3.6 秒一个呼吸周期，透明度 120~255 缓慢起落
+            double ph = (Environment.TickCount % 3600) / 3600.0 * Math.PI * 2.0;
+            int ba = (int)Math.Round(187.5 + 67.5 * Math.Sin(ph));
+            if (ba < 120) ba = 120; else if (ba > 255) ba = 255;
             Color cMain = Color.FromArgb(ba, textCol.R, textCol.G, textCol.B);
             Color cShadow = blackText ? Color.FromArgb((int)(ba * 0.92), 150, 152, 155) : Color.FromArgb((int)(ba * 0.92), 10, 10, 12);
             float cy0 = by + bh / 2f - 1.2f * s + textShift + 4.5f * s;   // 中文字形墨迹低，同弹幕
-            DrawPixelText(g, "待命中", bx + bw / 2f + 1.6f * s * fontK, cy0 + 1.6f * s * fontK, 8f, cShadow, 2f * s * fontK);
-            DrawPixelText(g, "待命中", bx + bw / 2f, cy0, 8f, cMain, 2f * s * fontK);
+            DrawPixelText(g, L("待命中", "Standby"), bx + bw / 2f + 1.6f * s * fontK, cy0 + 1.6f * s * fontK, 8f, cShadow, 2f * s * fontK);
+            DrawPixelText(g, L("待命中", "Standby"), bx + bw / 2f, cy0, 8f, cMain, 2f * s * fontK);
         }
         // 标题用不开抗锯齿的小字，避免放大后压出窗口
         using (Font tf = new Font("宋体", 6.5f, FontStyle.Bold, GraphicsUnit.Point))
         using (SolidBrush db = new SolidBrush(DimC))
-            g.DrawString("（深度沟通 V1.0  Design  by  Alphaseventeen）", tf, db, Pad * s + 1f * s, 1.5f * s);
+            g.DrawString(((lang == "zhTW") ? "深度溝通 Deep  Conversation      " : (lang == "zh") ? "深度沟通 Deep  Conversation      " : "Deep  Conversation      ") + "Design  by  AlphaSeventeen" + ((lang == "zh" || lang == "zhTW") ? "拾期" : ""), tf, db, Pad * s + 1f * s, 1.5f * s);
 
         using (Pen cp = new Pen(Color.FromArgb(150, DimC.R, DimC.G, DimC.B), 1.4f * s))
         {
@@ -1311,15 +1389,6 @@ class DeepTalkForm : Form
             g.DrawLine(cp, closeRect.X + cw, closeRect.Y, closeRect.X, closeRect.Y + chh);
         }
 
-        // 右上角按键提示（不用排版布局，只一行小字）
-        using (SolidBrush pb = new SolidBrush(Color.FromArgb(165, DimC.R, DimC.G, DimC.B)))
-        using (Font pf = new Font("宋体", 7f, FontStyle.Regular, GraphicsUnit.Point))
-        using (StringFormat pf2 = new StringFormat())
-        {
-            pf2.Alignment = StringAlignment.Far;
-            g.DrawString("prtsc 截图分析    pause 语音输入", pf, pb,
-                         new RectangleF(0, 0.5f * s, closeRect.X - 3 * s, titleH), pf2);
-        }
         }
 
         PushLayered();

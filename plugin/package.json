@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Hold Pause to dictate, PrtSc to send a screenshot; keys configurable in the DeepTalk console",
+  "description": "Hold Pause to dictate, PrtSc to send a screenshot; keys configurable in the Deep Conversation console",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

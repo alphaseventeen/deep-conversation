@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "DeepTalk",
-    "description": "Hold Pause to dictate and release to send; press PrtSc to capture the screen and send it automatically. Both keys are configurable in the DeepTalk console.",
+    "title": "Deep Conversation",
+    "description": "Hold Pause to dictate and release to send; press PrtSc to capture the screen and send it automatically. Both keys are configurable in the Deep Conversation console.",
     "detail": "docs/DETAIL.md"
   }
 }
