@@ -7,8 +7,8 @@ These are the only official sources for the two editions. **Any build from anywh
 | **GitHub Releases** | Everyone, fastest, verifiable | TBD | not published yet |
 | **MEGA** | Outside China | TBD | not published yet |
 | **Baidu Netdisk** | Users in China | TBD (code: TBD) | not published yet |
-| **Patreon** | Outside China, support the author | TBD | not published yet |
-| **Afdian** | In China, support the author | TBD | not opened yet |
+| **Patreon** | Outside China, support the author | https://www.patreon.com/c/alphaseventeen | available |
+| **Afdian** | In China, support the author | https://afdian.com/a/alphaseventeen | available |
 | **Bilibili charging** | In China, viewers of the videos | Search "AlphaSeventeen" on Bilibili, "Charge" on any video page | available |
 
 ## The two packages
@@ -47,8 +47,8 @@ If it saves you time and you feel like buying the author a coffee:
 
 | Channel | Address |
 | --- | --- |
-| Afdian (China) | TBD |
+| Afdian (China) | https://afdian.com/a/alphaseventeen |
 | Bilibili charging | Search "AlphaSeventeen" on Bilibili, "Charge" on any video page |
-| Patreon | TBD |
+| Patreon | https://www.patreon.com/c/alphaseventeen |
 
 Donations are unrelated to downloading. Both editions and every feature stay free — there is no paywall. The only request: please don't resell it.
