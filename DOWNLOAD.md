@@ -7,7 +7,9 @@ These are the only official sources for the two editions. **Any build from anywh
 | **GitHub Releases** | Everyone, fastest, verifiable | TBD | not published yet |
 | **MEGA** | Outside China | TBD | not published yet |
 | **Baidu Netdisk** | Users in China | TBD (code: TBD) | not published yet |
-| **Patreon** | People who want to support the author | TBD | not published yet |
+| **Patreon** | Outside China, support the author | TBD | not published yet |
+| **Afdian** | In China, support the author | TBD | not opened yet |
+| **Bilibili charging** | In China, viewers of the videos | Search "AlphaSeventeen" on Bilibili, "Charge" on any video page | available |
 
 ## The two packages
 
@@ -36,3 +38,17 @@ Only unzip after it matches. If it doesn't, don't run it — download again.
 
 - This build targets DSH `0.2.2-rc.5` (recorded in `verified-dsh-version.txt` inside the package).
 - If the plugin doesn't appear after a DSH upgrade, run the bundled diagnostic (`Diagnose.bat` in this package, `诊断.bat` in the Chinese one) — it tells you which check failed.
+
+## Support the author
+
+The software is free forever. No donation is needed to use any feature, and no account is required.
+
+If it saves you time and you feel like buying the author a coffee:
+
+| Channel | Address |
+| --- | --- |
+| Afdian (China) | TBD |
+| Bilibili charging | Search "AlphaSeventeen" on Bilibili, "Charge" on any video page |
+| Patreon | TBD |
+
+Donations are unrelated to downloading. Both editions and every feature stay free — there is no paywall. The only request: please don't resell it.
