@@ -243,6 +243,8 @@ class DeepTalkForm : Form
             if (dpi < 1f || dpi > 4f) dpi = 1f;
         }
 
+        // WinForms 的 Form 自带一个默认图标（红黄蓝方块），不显式赋就会盖掉 exe 图标（m30196）
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Text = (lang == "en") ? "Deep Conversation" : "深度沟通";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -355,21 +357,19 @@ class DeepTalkForm : Form
     {
         try
         {
-            trayIcon = MakeTrayIcon();
+            // 托盘用 exe 自带的图标（就是安装包里那个渐变气泡），保证三处完全一致
+        trayIcon = LoadTrayIcon();
             tray = new NotifyIcon();
             tray.Icon = trayIcon;
-            tray.Text = L("深度沟通　左键显示 / 隐藏字幕条", "Deep Conversation  ·  click to show / hide");
+            tray.Text = L("深度沟通", "Deep Conversation");
             tray.Visible = true;
 
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.ShowImageMargin = false;
-            ToolStripMenuItem miToggle = new ToolStripMenuItem(L("显示 / 隐藏字幕条", "Show / hide bar"));
-            miToggle.Click += delegate { ToggleBar(); };
             ToolStripMenuItem miConsole = new ToolStripMenuItem(L("打开控制台", "Open console"));
             miConsole.Click += delegate { OpenConsole(); };
             ToolStripMenuItem miExit = new ToolStripMenuItem(L("退出", "Quit"));
             miExit.Click += delegate { Close(); };
-            menu.Items.Add(miToggle);
             menu.Items.Add(miConsole);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(miExit);
@@ -384,7 +384,16 @@ class DeepTalkForm : Form
         catch (Exception ex) { Log("[ui  ] 托盘图标创建失败：" + ex.Message); }
     }
 
-    // 图标用代码画：圆角气泡 + 三根竖条，跟界面角标同一套形状
+    Icon LoadTrayIcon()
+    {
+        try
+        {
+            Icon ic = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            if (ic != null) return ic;
+        }
+        catch { }
+        return MakeTrayIcon();   // 兜底：画一个纯代码的版本，保证托盘点得开
+    }
     Icon MakeTrayIcon()
     {
         Bitmap b = new Bitmap(32, 32, PixelFormat.Format32bppArgb);

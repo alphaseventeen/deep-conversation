@@ -174,13 +174,22 @@ window.__ModuleLoader__.load({
 
     // 状态栏图标：一条描边的对话气泡，里面三根竖条；尺寸 1.1em、线宽 1.5，与旁边「缓存命中」的圆柱图标等重
     function BarIcon() {
+      // 与 exe 图标同一套形状：渐变气泡 + 三根白条（32×32 坐标系照抄 assets/deep-conversation.ico）
       return h('svg', {
-        width: '1.1em', height: '1.1em', viewBox: '0 0 16 16', fill: 'none',
-        stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', strokeLinecap: 'round',
+        width: '1.1em', height: '1.1em', viewBox: '0 0 32 32', fill: 'none',
         style: { flex: '0 0 auto', display: 'block' },
       },
-        h('path', { d: 'M3.6 3.4h8.8a1.7 1.7 0 0 1 1.7 1.7v4.7a1.7 1.7 0 0 1-1.7 1.7H7.9l-2.9 2.4v-2.4H3.6a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7z' }),
-        h('path', { d: 'M5.9 6.2v2.4M8 5.4v4M10.1 6.2v2.4' })
+        h('defs', null,
+          h('linearGradient', { id: 'dtBadgeGrad', x1: '0', y1: '0', x2: '0', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#4ECDC4' }),
+            h('stop', { offset: '100%', stopColor: '#A078E6' })
+          )
+        ),
+        h('rect', { x: 2, y: 3, width: 28, height: 22, rx: 9, fill: 'url(#dtBadgeGrad)' }),
+        h('polygon', { points: '8,23 16,23 9,31', fill: 'url(#dtBadgeGrad)' }),
+        h('rect', { x: 9, y: 9, width: 4, height: 9, rx: 1.2, fill: '#FFFFFF' }),
+        h('rect', { x: 14, y: 6, width: 4, height: 15, rx: 1.2, fill: '#FFFFFF' }),
+        h('rect', { x: 19, y: 9, width: 4, height: 9, rx: 1.2, fill: '#FFFFFF' })
       );
     }
     function Badge(props) {
@@ -230,8 +239,11 @@ window.__ModuleLoader__.load({
         verticalAlign: 'middle',
         color: 'inherit',
         opacity: 0.85,
-        background: 'color-mix(in srgb, currentColor 10%, transparent)',
-        border: '1px solid color-mix(in srgb, currentColor 26%, transparent)',
+        // 程序配色：青(#4ECDC4) -> 紫(#A078E6) 渐变描边；底色仍跟主题走，文字保持继承色
+        background:
+          'color-mix(in srgb, currentColor 8%, transparent) padding-box, '
+          + 'linear-gradient(90deg, #4ECDC4, #A078E6) border-box',
+        border: '1px solid transparent',
         userSelect: 'none',
         pointerEvents: 'none',
         whiteSpace: 'nowrap',

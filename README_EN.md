@@ -34,13 +34,13 @@ On first launch it links its plugin into your DSH profile and checks dependencie
 
 ### How to confirm it worked
 
-- A small pill appears above or below the DSH composer: **Deep Conversation ON**, with a speech-bubble icon.
+- A small badge appears below the DSH composer: **Deep Conversation ON**, with a speech-bubble icon.
 - Open `Deep Conversation Console.exe` and you see twelve settings.
 - Press `Print Screen` once, and a new png appears in `Pictures\Deep Conversation\`.
 
 All three good means you are done.
 
-> A pill reading **Deep Conversation OFF** does not mean the install is broken — it only means **the subtitle bar program is not running**. Double-click `Deep Conversation.exe`.
+> A badge reading **Deep Conversation OFF** does not mean the install is broken — it only means **the subtitle bar program is not running**. Double-click `Deep Conversation.exe`.
 
 ---
 
@@ -51,7 +51,8 @@ All three good means you are done.
 | **Screenshot analysis** | press `Print Screen` | the image is saved and copied to the clipboard; about 1 second later it is placed into the DSH composer and sent |
 | **Voice input** | hold `Pause`, speak, release | transcribed and sent automatically |
 | **Always-on-top bar** | automatic | replies scroll across it in a pixel font, no window switching |
-| **Status pill** | automatic | sits in the status bar, shows the connection state |
+| **Status badge** | automatic | sits in the status bar, shows the connection state |
+| **Tray icon** | automatic | speech-bubble icon by the clock: left-click toggles the bar, right-click opens the console or quits |
 
 Every key can be rebound in the console.
 
@@ -80,7 +81,11 @@ Press `Print Screen` for a shot, wait for it to land in the composer, then hold 
 
 Press `Insert` to collapse the whole bar, press again to bring it back. While collapsed it takes no space and does not block clicks.
 
-There is also a tray icon (speech bubble) in the Windows notification area: **left-click is the same as pressing Insert**, and the right-click menu can open the console or quit. If you do not see the icon, expand the overflow area (^) next to the clock.
+There is also a tray icon (speech bubble) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
+
+- **Left-click** = one `Insert` press: collapse or restore the bar
+- **Right-click** = the standard system menu with two items: Open console / Quit
+- If the icon is hidden, expand the overflow area (`^`) next to the clock
 
 ---
 
@@ -181,7 +186,7 @@ The terminal prints the result: green `Done. DSH is running in fast mode.` means
 
 | File | What it is |
 | --- | --- |
-| `Deep Conversation.exe` | main program: subtitle bar, screenshot, voice, status pill |
+| `Deep Conversation.exe` | main program: subtitle bar, screenshot, voice, status badge, tray icon |
 | `Deep Conversation Console.exe` | the settings window |
 | `install.ps1` / `uninstall.ps1` | link / unlink the DSH plugin; called by the main program |
 | `Diagnose.bat` / `diagnose.ps1` | nine-point self-check, writes `diagnose-result.txt` |
@@ -205,10 +210,10 @@ Compare the sizes before you run anything. If they do not match, do not install 
 
 | Item | Chinese edition | English edition |
 | --- | --- | --- |
-| ZIP | about 77 KB | about 75 KB |
+| Zip | about 117 KB | about 114 KB |
 | Unpacked | 26 files | 28 files |
-| Main exe | 45,056 bytes | 45,056 bytes |
-| Console exe | 48,640 bytes | 48,640 bytes |
+| Main exe | 64,512 bytes | 64,512 bytes |
+| Console exe | 66,560 bytes | 67,072 bytes |
 
 The exe sizes are the most direct signal that nothing has been added — they only change when the code changes. For the exact archive size and unpacked total, see the release page and `SHA256.txt`: the documentation itself gets updated, so the package size moves with it. This build is **v1.0**.
 
@@ -256,7 +261,7 @@ Reachable from this machine only. Nothing is exposed outside.
 
 ## 12. Uninstalling
 
-Double-click `Uninstall.bat`. It removes the plugin link and its registration from DSH, then tells you to delete the folder by hand.
+Double-click `Uninstall.bat` and type y. It removes the plugin link and its registration from DSH; **the folder itself is left alone**. To reinstall, just start `Deep Conversation.exe` again.
 
 To clean up completely, also delete these two locations if they exist:
 
@@ -281,8 +286,8 @@ It does not take over your mouse or keyboard, does not read your files, and does
 | The bar doesn't scroll anything | no new reply yet, or `滚动.txt` in `%TEMP%` is locked by another program |
 | Voice doesn't work | wrong default recording device; try the other recording mode in the console |
 | Several shots in a row, only the last is handled | by design — one image per request |
-| Pill says **Deep Conversation OFF** | the subtitle bar program is not running; double-click `Deep Conversation.exe` |
-| The pill is gone entirely | DSH was restarted and the plugin did not load → restart DSH |
+| Badge says **Deep Conversation OFF** | the subtitle bar program is not running; double-click `Deep Conversation.exe` |
+| The badge is gone entirely | DSH was restarted and the plugin did not load → restart DSH |
 
 ### Where to look first
 
