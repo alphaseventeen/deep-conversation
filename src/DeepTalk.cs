@@ -63,6 +63,7 @@ static class Native
     public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize,
                                                   IntPtr hdcSrc, ref POINT pptSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
     [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
     [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
     [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr hdc);
@@ -143,6 +144,11 @@ class DeepTalkForm : Form
     byte constAlpha = 255;   // 整条透明度（BLENDFUNCTION.SourceConstantAlpha），255=不透明
     volatile int bridgeHits;         // 桥被访问的次数，只用于本机测请求频率
     volatile string lastShotPath = "";   // 最近一张截图的完整路径，供 /shot/img 返回
+
+    // 托盘图标（Windows 右下角通知区域）：左键单击 = 显示 / 隐藏字幕条（用户 m29510）
+    NotifyIcon tray;
+    Icon trayIcon;
+    IntPtr trayIconHandle = IntPtr.Zero;
 
     static Color Hue(double h, int alpha)
     {
@@ -305,6 +311,8 @@ class DeepTalkForm : Form
         };
         anim.Start();
 
+        InitTray();
+
         Log("启动 OK  dpi=" + dpi.ToString("0.##") + "  client=" + ClientSize.Width + "x" + ClientSize.Height + "  root=" + root);
     }
 
@@ -342,6 +350,101 @@ class DeepTalkForm : Form
         }
     }
 
+    // 右下角托盘图标：左键单击 = 显示 / 隐藏字幕条，右键出菜单（用户 m29510）
+    void InitTray()
+    {
+        try
+        {
+            trayIcon = MakeTrayIcon();
+            tray = new NotifyIcon();
+            tray.Icon = trayIcon;
+            tray.Text = L("深度沟通　左键显示 / 隐藏字幕条", "Deep Conversation  ·  click to show / hide");
+            tray.Visible = true;
+
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.ShowImageMargin = false;
+            ToolStripMenuItem miToggle = new ToolStripMenuItem(L("显示 / 隐藏字幕条", "Show / hide bar"));
+            miToggle.Click += delegate { ToggleBar(); };
+            ToolStripMenuItem miConsole = new ToolStripMenuItem(L("打开控制台", "Open console"));
+            miConsole.Click += delegate { OpenConsole(); };
+            ToolStripMenuItem miExit = new ToolStripMenuItem(L("退出", "Quit"));
+            miExit.Click += delegate { Close(); };
+            menu.Items.Add(miToggle);
+            menu.Items.Add(miConsole);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(miExit);
+            tray.ContextMenuStrip = menu;
+
+            tray.MouseClick += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button == MouseButtons.Left) ToggleBar();
+            };
+            Log("[ui  ] 托盘图标已创建");
+        }
+        catch (Exception ex) { Log("[ui  ] 托盘图标创建失败：" + ex.Message); }
+    }
+
+    // 图标用代码画：圆角气泡 + 三根竖条，跟界面角标同一套形状
+    Icon MakeTrayIcon()
+    {
+        Bitmap b = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
+        using (Graphics g = Graphics.FromImage(b))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            Color ink = Color.FromArgb(240, 249, 246);
+            using (GraphicsPath bp = RoundRect(new Rectangle(3, 4, 26, 20), 7))
+            using (Pen p = new Pen(ink, 2.4f)) g.DrawPath(p, bp);
+            using (Pen p = new Pen(ink, 2.4f))
+            {
+                g.DrawLine(p, 9, 30, 13, 23);      // 气泡尾巴
+                g.DrawLine(p, 10, 11, 10, 17);     // 三根竖条
+                g.DrawLine(p, 16, 9, 16, 19);
+                g.DrawLine(p, 22, 12, 22, 16);
+            }
+        }
+        trayIconHandle = b.GetHicon();
+        return Icon.FromHandle(trayIconHandle);
+    }
+
+    static GraphicsPath RoundRect(Rectangle r, int rad)
+    {
+        GraphicsPath p = new GraphicsPath();
+        int d = rad * 2;
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+
+    void OpenConsole()
+    {
+        try
+        {
+            string[] names = { "深度沟通控制台.exe", "Deep Conversation Console.exe" };
+            foreach (string n in names)
+            {
+                string p = Path.Combine(dataDir, n);
+                if (File.Exists(p)) { Process.Start(new ProcessStartInfo(p) { WorkingDirectory = dataDir }); return; }
+            }
+            Log("[ui  ] 找不到控制台 exe");
+        }
+        catch (Exception ex) { Log("[ui  ] 打开控制台失败：" + ex.Message); }
+    }
+
+    void DisposeTray()
+    {
+        try
+        {
+            if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
+            if (trayIcon != null) { trayIcon.Dispose(); trayIcon = null; }
+            if (trayIconHandle != IntPtr.Zero) { Native.DestroyIcon(trayIconHandle); trayIconHandle = IntPtr.Zero; }
+        }
+        catch { }
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -376,11 +479,11 @@ class DeepTalkForm : Form
             string pkg = Path.Combine(profile, "package.json");
             if (!File.Exists(pkg)) return false;
             string json = File.ReadAllText(pkg, Encoding.UTF8);
-            Match m = Regex.Match(json, "\"@local/hold-talk\"\\s*:\\s*\"([^\"]+)\"");
+            Match m = Regex.Match(json, "\"@local/deep-conversation\"\\s*:\\s*\"([^\"]+)\"");
             if (!m.Success) return false;
             string want = ("link:" + Path.Combine(dataDir, "plugin")).Replace('\\', '/');
             if (!string.Equals(m.Groups[1].Value.Replace('\\', '/'), want, StringComparison.OrdinalIgnoreCase)) return false;
-            return Directory.Exists(Path.Combine(profile, @"node_modules\@local\hold-talk"));
+            return Directory.Exists(Path.Combine(profile, @"node_modules\@local\deep-conversation"));
         }
         catch { return false; }
     }
@@ -431,6 +534,7 @@ class DeepTalkForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         keyStop = true;
+        DisposeTray();
         base.OnFormClosing(e);
     }
 

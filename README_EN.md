@@ -80,6 +80,8 @@ Press `Print Screen` for a shot, wait for it to land in the composer, then hold 
 
 Press `Insert` to collapse the whole bar, press again to bring it back. While collapsed it takes no space and does not block clicks.
 
+There is also a tray icon (speech bubble) in the Windows notification area: **left-click is the same as pressing Insert**, and the right-click menu can open the console or quit. If you do not see the icon, expand the overflow area (^) next to the clock.
+
 ---
 
 ## 6. The console
@@ -205,7 +207,7 @@ Compare the sizes before you run anything. If they do not match, do not install 
 | --- | --- | --- |
 | ZIP | about 77 KB | about 75 KB |
 | Unpacked | 26 files | 28 files |
-| Main exe | 41,472 bytes | 41,472 bytes |
+| Main exe | 44,544 bytes | 44,544 bytes |
 | Console exe | 48,640 bytes | 48,640 bytes |
 
 The exe sizes are the most direct signal that nothing has been added — they only change when the code changes. For the exact archive size and unpacked total, see the release page and `SHA256.txt`: the documentation itself gets updated, so the package size moves with it. This build is **v1.0**.
