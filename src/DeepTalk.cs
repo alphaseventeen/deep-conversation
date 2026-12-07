@@ -392,21 +392,29 @@ class DeepTalkForm : Form
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
-            Color ink = Color.FromArgb(240, 249, 246);
-            using (GraphicsPath bp = RoundRect(new Rectangle(3, 4, 26, 20), 7))
-            using (Pen p = new Pen(ink, 2.4f)) g.DrawPath(p, bp);
-            using (Pen p = new Pen(ink, 2.4f))
+            Color body = Color.FromArgb(38, 41, 47);
+            using (GraphicsPath bp = RoundRect(new Rectangle(2, 3, 28, 22), 9))
             {
-                g.DrawLine(p, 9, 30, 13, 23);      // 气泡尾巴
-                g.DrawLine(p, 10, 11, 10, 17);     // 三根竖条
-                g.DrawLine(p, 16, 9, 16, 19);
-                g.DrawLine(p, 22, 12, 22, 16);
+                using (SolidBrush bb = new SolidBrush(body)) g.FillPath(bb, bp);
+                using (Pen rim = new Pen(Color.White, 2f)) g.DrawPath(rim, bp);
+            }
+            Point[] tail = new Point[] { new Point(8, 23), new Point(16, 23), new Point(9, 31) };
+            using (SolidBrush bb = new SolidBrush(body)) g.FillPolygon(bb, tail);
+            using (Pen rim = new Pen(Color.White, 2f))
+            {
+                g.DrawLine(rim, 8, 23, 9, 31);
+                g.DrawLine(rim, 9, 31, 16, 23);
+            }
+            using (SolidBrush ink = new SolidBrush(Color.White))
+            {
+                g.FillRectangle(ink, 9, 9, 4, 9);
+                g.FillRectangle(ink, 14, 6, 4, 15);
+                g.FillRectangle(ink, 19, 9, 4, 9);
             }
         }
         trayIconHandle = b.GetHicon();
         return Icon.FromHandle(trayIconHandle);
     }
-
     static GraphicsPath RoundRect(Rectangle r, int rad)
     {
         GraphicsPath p = new GraphicsPath();

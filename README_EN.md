@@ -207,7 +207,7 @@ Compare the sizes before you run anything. If they do not match, do not install 
 | --- | --- | --- |
 | ZIP | about 77 KB | about 75 KB |
 | Unpacked | 26 files | 28 files |
-| Main exe | 44,544 bytes | 44,544 bytes |
+| Main exe | 45,056 bytes | 45,056 bytes |
 | Console exe | 48,640 bytes | 48,640 bytes |
 
 The exe sizes are the most direct signal that nothing has been added — they only change when the code changes. For the exact archive size and unpacked total, see the release page and `SHA256.txt`: the documentation itself gets updated, so the package size moves with it. This build is **v1.0**.
