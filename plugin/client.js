@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/hold-talk',
+  id: '@local/deep-conversation',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     const SEND_LABELS = ['发送', '发送消息', 'Send', 'Send message'];
 
     function log(...args) {
-      console.info('[hold-talk]', ...args);
+      console.info('[deep-conversation]', ...args);
     }
 
     // 角标文案跟着控制台里选的语言走：简中＝中文，繁中＝繁体，其余一律英文
@@ -172,28 +172,71 @@ window.__ModuleLoader__.load({
     }
 
 
-    function Badge(props) {
-      return h(
-        'span',
-        {
-          title: props.title,
-          style: {
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '5px 14px',
-            borderRadius: '999px',
-            fontSize: '18px',
-            lineHeight: '24px',
-            color: 'var(--dsh-color-text-primary, #cfe)',
-            background: 'var(--dsh-color-fill-weak, rgba(255,255,255,.07))',
-            border: '1px solid var(--dsh-color-border-weak, rgba(128,160,180,.35))',
-            userSelect: 'none',
-            pointerEvents: 'none',
-          },
-        },
-        props.text,
+    // 状态栏图标：一条描边的对话气泡，里面三根竖条；尺寸 1.1em、线宽 1.5，与旁边「缓存命中」的圆柱图标等重
+    function BarIcon() {
+      return h('svg', {
+        width: '1.1em', height: '1.1em', viewBox: '0 0 16 16', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', strokeLinecap: 'round',
+        style: { flex: '0 0 auto', display: 'block' },
+      },
+        h('path', { d: 'M3.6 3.4h8.8a1.7 1.7 0 0 1 1.7 1.7v4.7a1.7 1.7 0 0 1-1.7 1.7H7.9l-2.9 2.4v-2.4H3.6a1.7 1.7 0 0 1-1.7-1.7V5.1a1.7 1.7 0 0 1 1.7-1.7z' }),
+        h('path', { d: 'M5.9 6.2v2.4M8 5.4v4M10.1 6.2v2.4' })
       );
+    }
+    function Badge(props) {
+      // 尺寸不再猜：挂载后去量同排胶囊的真实字号与高度，原样复制，邻居变了就跟着变
+      const ref = React.useRef(null);
+      const [cal, setCal] = React.useState({ fs: 0, h: 0 });
+      React.useEffect(() => {
+        function sync() {
+          const el = ref.current;
+          if (!el) return;
+          let node = el.parentElement;
+          for (let up = 0; up < 3 && node; up++) {
+            const kids = Array.prototype.slice.call(node.children);
+            if (kids.length > 1) {
+              let best = null;
+              for (let i = 0; i < kids.length; i++) {
+                const k = kids[i];
+                if (k === el || k.contains(el)) continue;
+                const r = k.getBoundingClientRect();
+                if (r.height < 14 || r.height > 90 || r.width < 24) continue;
+                if (!best || r.height > best.h) best = { h: r.height, fs: parseFloat(window.getComputedStyle(k).fontSize) || 0 };
+              }
+              if (best && best.h) {
+                setCal(function (prev) {
+                  return Math.abs(prev.h - best.h) < 0.6 && Math.abs(prev.fs - best.fs) < 0.6 ? prev : best;
+                });
+                return;
+              }
+            }
+            node = node.parentElement;
+          }
+        }
+        sync();
+        const t = setInterval(sync, 1000);
+        return function () { clearInterval(t); };
+      }, []);
+      const st = {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '0.4em',
+        height: cal.h ? Math.round(cal.h) + 'px' : '1.75em',
+        padding: '0 0.85em',
+        boxSizing: 'border-box',
+        borderRadius: '999px',
+        fontSize: cal.fs ? cal.fs + 'px' : 'inherit',
+        lineHeight: '1',
+        verticalAlign: 'middle',
+        color: 'inherit',
+        opacity: 0.85,
+        background: 'color-mix(in srgb, currentColor 10%, transparent)',
+        border: '1px solid color-mix(in srgb, currentColor 26%, transparent)',
+        userSelect: 'none',
+        pointerEvents: 'none',
+        whiteSpace: 'nowrap',
+      };
+      return h('span', { ref: ref, title: props.title, style: st }, h(BarIcon, null), props.text);
     }
 
     return {
@@ -204,6 +247,7 @@ window.__ModuleLoader__.load({
         let waiting = null;
         let online = false;
         let setStatus = null;
+        let currentBadge = null;   // 记住最后一次状态：轮询可能早于角标挂载
 
         function stopWaiting() {
           if (waiting !== null) {
@@ -213,7 +257,8 @@ window.__ModuleLoader__.load({
         }
 
         function setBadge(text, title) {
-          if (setStatus) setStatus({ text, title });
+          currentBadge = { text, title };
+          if (setStatus) setStatus(currentBadge);
         }
 
         log('已加载，桥 =', BRIDGE_URL);
@@ -508,14 +553,17 @@ window.__ModuleLoader__.load({
         });
 
         function BadgeHost() {
-          const [state, setLocal] = React.useState({ text: badgeFor(panelLang).offline, title: badgeFor(panelLang).offlineTitle });
+          const [state, setLocal] = React.useState(
+            currentBadge || { text: badgeFor(panelLang).offline, title: badgeFor(panelLang).offlineTitle },
+          );
           React.useEffect(() => {
             setStatus = setLocal;
+            if (currentBadge) setLocal(currentBadge);
             return () => {
               setStatus = null;
             };
           }, []);
-          return h(Badge, state);
+          return h(Badge, { text: state.text, title: state.title });
         }
 
         ctx.slots.inject('conversation.composer.dock', () =>

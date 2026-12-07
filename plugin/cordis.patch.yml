@@ -1,4 +1,4 @@
 - insert:
-    - id: hold-talk
-      name: '@local/hold-talk'
+    - id: deep-conversation
+      name: '@local/deep-conversation'
       config: {}

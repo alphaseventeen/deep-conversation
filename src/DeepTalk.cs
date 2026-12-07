@@ -95,7 +95,10 @@ class DeepTalkForm : Form
     static readonly Color TextC = Color.FromArgb(240, 249, 246);
     static readonly Color DimC = Color.FromArgb(118, 166, 158);
 
-    readonly string root, shotDir, logFile;
+    readonly string root, logFile;
+    string shotDir;                  // 截图保存目录（控制台改完会热重载）
+    readonly string defDir;          // 默认截图目录，清空设置时回落到这里
+    string lastShotCfg = null;       // 上一次生效的 shotDir 配置值，用来判断有没有真的改过
     readonly string dataDir;   // 程序自己所在的文件夹，客户端版不再依赖项目根
     readonly float dpi;
     Bitmap surface;                  // 分层窗口的离屏画布（32 位带 alpha）
@@ -108,7 +111,8 @@ class DeepTalkForm : Form
 
     // 按住 Pause：按下同时截图并让页面开始录音，抬起让页面停止录音并发送
     const int BridgePort = 49321;
-    Timer keyPoll;                            // 20ms 轮询键状态（反作弊会拦全局钩子，m19320）
+    System.Threading.Thread keyThread;         // 轮询键状态的独立线程：不占 UI 线程（m28511）
+    volatile bool keyStop;
     System.Threading.Thread bridgeThread;
     volatile int held;               // 1 = Pause 正按着
     volatile int seq;                // 每次按下/抬起自增，便于页面识别边沿
@@ -212,16 +216,12 @@ class DeepTalkForm : Form
         LoadKeyConfig();
         // 英文版用英文文件名，中文版保持原样（用户要求两套互不干扰）
         bool enNames = (lang == "en");
-        shotDir = string.IsNullOrEmpty(pics)
+        defDir = string.IsNullOrEmpty(pics)
             ? Path.Combine(root, enNames ? "Deep Conversation" : "深度沟通", "shots")
             : Path.Combine(pics, enNames ? "Deep Conversation" : "深度沟通");
-        Directory.CreateDirectory(shotDir);
+        ApplyShotDir(false);
         if (enNames) shiftFile = Path.Combine(dataDir, "offset.txt");
         posFile = Path.Combine(dataDir, enNames ? "position.txt" : "位置.txt");
-        try
-        {
-        }
-        catch { }
         scroll = new Timer();
         scroll.Interval = 40;
         scroll.Tick += delegate { ScrollTick(); };
@@ -351,10 +351,13 @@ class DeepTalkForm : Form
         // 原因：Easy Anti-Cheat 这类反作弊会在内核拦非管理员的全局键盘钩子，
         // 钩子在桌面能用、进了游戏就收不到键（用户 m19320 实测）。
         // GetAsyncKeyState 只读键状态，不挂钩子，绕得开。
-        keyPoll = new Timer();
-        keyPoll.Interval = 20;
-        keyPoll.Tick += delegate { PollKeys(); };
-        keyPoll.Start();
+        // 用独立线程轮询，不用 WinForms Timer。
+        // 原因：WM_TIMER 是低优先级消息，弹幕滚动时每 40ms 就要重绘一次整条，
+        // 消息队列一直不空，定时器被饿死——滚的时候按 PrtSc 就没反应（用户 m28511 实测）。
+        keyStop = false;
+        keyThread = new System.Threading.Thread(KeyThreadLoop);
+        keyThread.IsBackground = true;
+        keyThread.Start();
         Log("[hot ] 开始轮询按键：" + KeyName(vkVoice) + " 按住说话，" + KeyName(vkShot) + " 截图");
         StartBridge();
         KeepOnTop();
@@ -427,7 +430,7 @@ class DeepTalkForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (keyPoll != null) keyPoll.Stop();
+        keyStop = true;
         base.OnFormClosing(e);
     }
 
@@ -456,6 +459,33 @@ class DeepTalkForm : Form
             Render();
         }
         catch (Exception ex) { Log("[cfg ] 改尺寸失败 " + ex.Message); }
+    }
+
+    // 读 config.json 的 shotDir 并切过去；doLog=true 时写日志（控制台保存后热重载用）
+    void ApplyShotDir(bool doLog)
+    {
+        string want = "";
+        try
+        {
+            if (cfgFile != null && File.Exists(cfgFile))
+                want = ReadJsonText(File.ReadAllText(cfgFile, Encoding.UTF8), "shotDir").Trim().Replace("\\\\", "\\");
+        }
+        catch { want = ""; }
+        if (want == lastShotCfg) return;
+        lastShotCfg = want;
+        string target = defDir;
+        if (want.Length > 0)
+        {
+            try
+            {
+                Directory.CreateDirectory(want);
+                target = want;
+            }
+            catch { target = defDir; }
+        }
+        try { Directory.CreateDirectory(target); } catch { }
+        shotDir = target;
+        if (doLog) Log("[cfg ] 截图目录 -> " + shotDir);
     }
 
     void LoadKeyConfig()
@@ -543,6 +573,27 @@ class DeepTalkForm : Form
 
     // 每 20ms 读一次两个键的物理状态，只在边沿上做事。
     // 反作弊拦的是钩子，读键状态绕得开（用户 m19320）
+    void KeyThreadLoop()
+    {
+        while (!keyStop)
+        {
+            PollKeys();
+            System.Threading.Thread.Sleep(15);
+        }
+    }
+
+    // 轮询线程只做「读键 + 判边沿」，真正的动作一律丢回 UI 线程执行，
+    // 因为截图、渲染、动画都动 UI 对象
+    void Post(Action a)
+    {
+        try
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            BeginInvoke(a);
+        }
+        catch (Exception ex) { Log("[hot ] 派发失败 " + ex.GetType().Name + ": " + ex.Message); }
+    }
+
     void PollKeys()
     {
         try
@@ -554,18 +605,18 @@ class DeepTalkForm : Form
             if (tDown != pollToggle)
             {
                 pollToggle = tDown;
-                if (tDown) ToggleBar();
+                if (tDown) Post(delegate { ToggleBar(); });
             }
 
             if (vDown != pollVoice)
             {
                 pollVoice = vDown;
-                if (vDown) OnVoiceDown(); else OnVoiceUp();
+                if (vDown) Post(delegate { OnVoiceDown(); }); else Post(delegate { OnVoiceUp(); });
             }
             if (sDown != pollShot)
             {
                 pollShot = sDown;
-                if (sDown) OnShotDown(); else shotKeyDown = false;   // 抬起要清掉，否则只响第一次
+                if (sDown) Post(delegate { OnShotDown(); }); else shotKeyDown = false;   // 抬起要清掉，否则只响第一次
             }
         }
         catch (Exception ex)
@@ -1225,6 +1276,7 @@ class DeepTalkForm : Form
                     {
                         LoadKeyConfig();
                         ApplySize();
+                        ApplyShotDir(true);
                     }
                 }
             }

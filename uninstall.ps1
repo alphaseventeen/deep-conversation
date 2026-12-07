@@ -1,9 +1,13 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 Write-Host "深度沟通 卸载器" -ForegroundColor Cyan
 Write-Host ""
+
+# 新旧两个包名都清，避免旧版本装过的机器留下孤儿登记
+$names = @('@local/deep-conversation', '@local/hold-talk')
+$links = @('deep-conversation', 'hold-talk')
 
 $profRoot = Join-Path $env:USERPROFILE '.dsh\profiles'
 if (-not (Test-Path $profRoot)) { Write-Host "这台机器上没有 DSH，无需卸载。"; exit 0 }
@@ -13,12 +17,16 @@ Get-ChildItem $profRoot -Directory | ForEach-Object {
     if (-not (Test-Path $pkgPath)) { return }
     $json = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $dirty = $false
-    if ($json.dependencies -and $json.dependencies.PSObject.Properties.Name -contains '@local/hold-talk') {
-        $json.dependencies.PSObject.Properties.Remove('@local/hold-talk'); $dirty = $true
-    }
-    if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
-        $b = @($json.dsh.profile.bundles) | Where-Object { $_ -ne '@local/hold-talk' }
-        $json.dsh.profile.bundles = $b; $dirty = $true
+    foreach ($n in $names) {
+        if ($json.dependencies -and $json.dependencies.PSObject.Properties.Name -contains $n) {
+            $json.dependencies.PSObject.Properties.Remove($n); $dirty = $true
+        }
+        if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
+            $b = @($json.dsh.profile.bundles) | Where-Object { $_ -ne $n }
+            if (@($json.dsh.profile.bundles).Count -ne $b.Count) {
+                $json.dsh.profile.bundles = $b; $dirty = $true
+            }
+        }
     }
     if ($dirty) {
         Copy-Item $pkgPath "$pkgPath.bak-remove-deeptalk-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
@@ -26,10 +34,12 @@ Get-ChildItem $profRoot -Directory | ForEach-Object {
         Write-Host "已从配置移除：$pkgPath"
     }
     # 只删链接本身，绝不能递归删——它指向的是客户端里的 plugin，递归会把真身一起删掉
-    $nmPath = Join-Path $_.FullName 'node_modules\@local\hold-talk'
-    if (Test-Path $nmPath) {
-        [System.IO.Directory]::Delete($nmPath, $false)
-        Write-Host "已删除链接：$nmPath"
+    foreach ($l in $links) {
+        $nmPath = Join-Path $_.FullName "node_modules\@local\$l"
+        if (Test-Path $nmPath) {
+            [System.IO.Directory]::Delete($nmPath, $false)
+            Write-Host "已删除链接：$nmPath"
+        }
     }
 }
 

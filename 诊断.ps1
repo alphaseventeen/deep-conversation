@@ -58,17 +58,17 @@ if (Test-Path $pkgPath) {
     try {
         $json = Get-Content $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $dep = $null
-        if ($json.dependencies -and $json.dependencies.PSObject.Properties['@local/hold-talk']) {
-            $dep = $json.dependencies.'@local/hold-talk'
+        if ($json.dependencies -and $json.dependencies.PSObject.Properties['@local/deep-conversation']) {
+            $dep = $json.dependencies.'@local/deep-conversation'
         }
         if ($dep -eq "link:$wantLink") { Add-Line 'OK ' "已登记依赖（$prof）：$dep" }
         elseif ($dep) { Add-Line '?? ' "依赖指向的不是当前文件夹：$dep（应为 link:$wantLink）——双击 深度沟通.exe 会自动修" ; $warn++ }
         else { Add-Line '!! ' "配置里没有登记：$pkgPath（插件没装上）" ; $bad++ }
 
-        if ($json.dsh -and $json.dsh.profile -and (@($json.dsh.profile.bundles) -contains '@local/hold-talk')) {
+        if ($json.dsh -and $json.dsh.profile -and (@($json.dsh.profile.bundles) -contains '@local/deep-conversation')) {
             Add-Line 'OK ' "bundles 里已启用"
         } else {
-            Add-Line '!! ' "bundles 里没有 @local/hold-talk（插件不会被加载）"
+            Add-Line '!! ' "bundles 里没有 @local/deep-conversation（插件不会被加载）"
             $bad++
         }
     } catch {
@@ -103,7 +103,7 @@ if (Test-Path $client) {
 }
 
 # 6. 链接指得对不对
-$link = Join-Path $prof 'node_modules\@local\hold-talk'
+$link = Join-Path $prof 'node_modules\@local\deep-conversation'
 if (Test-Path $link) {
     $item = Get-Item $link -Force
     $t = $null

@@ -21,6 +21,7 @@ class ConsoleApp : Form
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
 
     delegate IntPtr HookProc(int code, IntPtr w, IntPtr l);
 
@@ -50,7 +51,9 @@ class ConsoleApp : Form
     Label t10;
     Chips cbLang;
     string lang = "zh";
-    Button btnShot, btnVoice, btnToggle, btnSave, btnReset;
+    Button btnShot, btnVoice, btnToggle, btnSave, btnReset, btnPath;
+    Label tShot;
+    string shotDir = "";
     Stepper numSpeed, numW, numH, numFont, numAlpha;
     Chips cbColor, cbFace, cbMode;
     string voiceMode = "hold";
@@ -61,7 +64,7 @@ class ConsoleApp : Form
     {
         Text = "深度沟通控制台  Design  by  AlphaSeventeen";
         FormBorderStyle = FormBorderStyle.None;
-        ClientSize = new Size(520, 730);
+        ClientSize = new Size(520, 782);
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(13, 15, 19);
@@ -70,7 +73,7 @@ class ConsoleApp : Form
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
         content = new Panel();
-        content.SetBounds(0, 36, 520, 694);
+        content.SetBounds(0, 36, 520, 746);
         content.BackColor = Color.FromArgb(13, 15, 19);
         Controls.Add(content);
 
@@ -110,14 +113,24 @@ class ConsoleApp : Form
         btnToggle.Click += delegate { StartCapture(3); };
         content.Controls.Add(btnToggle);
 
+        tShot = new Label();
+        tShot.SetBounds(24, 200, 440, 22);
+        tShot.ForeColor = Color.FromArgb(138, 148, 160);
+        tShot.Font = new Font("微软雅黑", 8.5f);
+        content.Controls.Add(tShot);
+
+        btnPath = MakeButton(24, 222, 472);
+        btnPath.Click += delegate { BeginInvoke(new Action(PickShotDir)); };
+        content.Controls.Add(btnPath);
+
         t3 = new Label();
         t3.Text = "弹幕速度（-7 最慢 · 0 默认 · 7 最快）";
-        t3.SetBounds(24, 252, 470, 22);
+        t3.SetBounds(24, 312, 470, 22);
         t3.ForeColor = Color.FromArgb(138, 148, 160);
         content.Controls.Add(t3);
 
         numSpeed = new Stepper();
-        numSpeed.SetBounds(24, 274, 472, 26);
+        numSpeed.SetBounds(24, 334, 472, 26);
         numSpeed.Minimum = -7;
         numSpeed.Maximum = 7;
         numSpeed.Value = 0;
@@ -128,12 +141,12 @@ class ConsoleApp : Form
 
         t4 = new Label();
         t4.Text = "字幕条宽高（宽 400~3000 · 高 40~800）";
-        t4.SetBounds(24, 304, 470, 22);
+        t4.SetBounds(24, 364, 470, 22);
         t4.ForeColor = Color.FromArgb(138, 148, 160);
         content.Controls.Add(t4);
 
         numW = new Stepper();
-        numW.SetBounds(24, 326, 230, 26);
+        numW.SetBounds(24, 386, 230, 26);
         numW.Minimum = 400;
         numW.Maximum = 3000;
         numW.Value = 1200;
@@ -144,7 +157,7 @@ class ConsoleApp : Form
         content.Controls.Add(numW);
 
         numH = new Stepper();
-        numH.SetBounds(266, 326, 230, 26);
+        numH.SetBounds(266, 386, 230, 26);
         numH.Minimum = 40;
         numH.Maximum = 800;
         numH.Value = 80;
@@ -158,11 +171,11 @@ class ConsoleApp : Form
         t5.Text = "字体大小（50% ~ 1000%，100% 为默认）";
         t5.ForeColor = Color.FromArgb(160, 166, 175);
         t5.BackColor = Color.Transparent;
-        t5.SetBounds(24, 356, 470, 22);
+        t5.SetBounds(24, 416, 470, 22);
         content.Controls.Add(t5);
 
         numFont = new Stepper();
-        numFont.SetBounds(24, 378, 472, 26);
+        numFont.SetBounds(24, 438, 472, 26);
         numFont.Minimum = 50;
         numFont.Maximum = 1000;
         numFont.Value = 100;
@@ -174,11 +187,11 @@ class ConsoleApp : Form
         t6 = new Label();
         t6.Text = "字体颜色";
         t6.ForeColor = Color.FromArgb(138, 148, 160);
-        t6.SetBounds(24, 460, 260, 22);
+        t6.SetBounds(24, 520, 260, 22);
         content.Controls.Add(t6);
 
         cbColor = new Chips();
-        cbColor.SetBounds(24, 482, 472, 26);
+        cbColor.SetBounds(24, 542, 472, 26);
         cbColor.DropDownStyle = ComboBoxStyle.DropDownList;
         cbColor.Items.Add("白色");
         cbColor.Items.Add("黑色");
@@ -191,11 +204,11 @@ class ConsoleApp : Form
         t7 = new Label();
         t7.Text = "字体风格";
         t7.ForeColor = Color.FromArgb(138, 148, 160);
-        t7.SetBounds(24, 512, 260, 22);
+        t7.SetBounds(24, 572, 260, 22);
         content.Controls.Add(t7);
 
         cbFace = new Chips();
-        cbFace.SetBounds(24, 534, 472, 26);
+        cbFace.SetBounds(24, 594, 472, 26);
         cbFace.DropDownStyle = ComboBoxStyle.DropDownList;
         cbFace.Items.Add("黑体");
         cbFace.Items.Add("像素体");
@@ -208,11 +221,11 @@ class ConsoleApp : Form
         t8 = new Label();
         t8.Text = "录音模式";
         t8.ForeColor = Color.FromArgb(138, 148, 160);
-        t8.SetBounds(24, 200, 260, 22);
+        t8.SetBounds(24, 260, 260, 22);
         content.Controls.Add(t8);
 
         cbMode = new Chips();
-        cbMode.SetBounds(24, 222, 472, 26);
+        cbMode.SetBounds(24, 282, 472, 26);
         cbMode.DropDownStyle = ComboBoxStyle.DropDownList;
         cbMode.Items.Add("按住说话");
         cbMode.Items.Add("按下开始录音，再次按下结束录音并发送");
@@ -226,11 +239,11 @@ class ConsoleApp : Form
         t9 = new Label();
         t9.Text = "字幕条透明度（0% ~ 100%）";
         t9.ForeColor = Color.FromArgb(138, 148, 160);
-        t9.SetBounds(24, 408, 380, 22);
+        t9.SetBounds(24, 468, 380, 22);
         content.Controls.Add(t9);
 
         numAlpha = new Stepper();
-        numAlpha.SetBounds(24, 430, 472, 26);
+        numAlpha.SetBounds(24, 490, 472, 26);
         numAlpha.Minimum = 0;
         numAlpha.Maximum = 100;
         numAlpha.Value = 100;
@@ -241,12 +254,12 @@ class ConsoleApp : Form
         content.Controls.Add(numAlpha);
 
         tLang = new Label();
-        tLang.SetBounds(24, 564, 380, 22);
+        tLang.SetBounds(24, 624, 380, 22);
         tLang.ForeColor = Color.FromArgb(138, 148, 160);
         content.Controls.Add(tLang);
 
         cbLang = new Chips();
-        cbLang.SetBounds(24, 586, 472, 26);
+        cbLang.SetBounds(24, 646, 472, 26);
         cbLang.DropDownStyle = ComboBoxStyle.DropDownList;
         for (int li = 0; li < LangNames.Length; li++) cbLang.Items.Add(LangNames[li]);
         cbLang.SelectedIndex = 0;
@@ -256,16 +269,16 @@ class ConsoleApp : Form
         cbLang.SelectedIndexChanged += delegate { int ix = cbLang.SelectedIndex; if (ix >= 0 && ix < LangCodes.Length) lang = LangCodes[ix]; ApplyLang(); };
         content.Controls.Add(cbLang);
 
-        btnSave = MakeButton(20, 632, 240);
+        btnSave = MakeButton(20, 692, 240);
         btnSave.Text = "保存";
         btnSave.Click += delegate { SaveConfig(); };
         content.Controls.Add(btnSave);
 
-        btnReset = MakeButton(268, 632, 240);
+        btnReset = MakeButton(268, 692, 240);
         btnReset.Text = "恢复默认";
         btnReset.Click += delegate
         {
-            vkShot = 0x2C; vkVoice = 0x13; vkToggle = 0x2D; numSpeed.Value = 0; numW.Value = 1200; numH.Value = 80; numFont.Value = 100; cbColor.SelectedIndex = 0; textColor = "white"; cbFace.SelectedIndex = 0; textFace = "hei"; cbMode.SelectedIndex = 0; voiceMode = "hold"; numAlpha.Value = 100;
+            vkShot = 0x2C; vkVoice = 0x13; vkToggle = 0x2D; numSpeed.Value = 0; numW.Value = 1200; numH.Value = 80; numFont.Value = 100; cbColor.SelectedIndex = 0; textColor = "white"; cbFace.SelectedIndex = 0; textFace = "hei"; cbMode.SelectedIndex = 0; voiceMode = "hold"; numAlpha.Value = 100; shotDir = "";
             SaveConfig();
             Refresh();
         };
@@ -312,6 +325,8 @@ class ConsoleApp : Form
         { "保存", "儲存", "Save", "保存", "저장", "Enregistrer", "Speichern", "Сохранить", "Guardar", "حفظ", "บันทึก", "Lưu", "Salva", "Guardar", "Zapisz" },
         { "恢复默认", "恢復預設", "Defaults", "既定値に戻す", "기본값", "Par défaut", "Standard", "По умолчанию", "Predeterminados", "الافتراضي", "ค่าเริ่มต้น", "Mặc định", "Predefiniti", "Padrão", "Domyślne" },
         { "深度沟通控制台", "深度溝通控制台", "Deep Conversation Console", "深度コミュニケーション コンソール", "딥 커뮤니케이션 콘솔", "Console Deep Conversation", "Deep Conversation Konsole", "Консоль Deep Conversation", "Consola Deep Conversation", "وحدة تحكم Deep Conversation", "คอนโซล Deep Conversation", "Bảng điều khiển Deep Conversation", "Console Deep Conversation", "Consola Deep Conversation", "Konsola Deep Conversation" },
+        { "截图保存路径", "截圖儲存路徑", "Screenshot folder", "スクリーンショット保存先", "스크린샷 저장 경로", "Dossier des captures", "Screenshot-Ordner", "Папка скриншотов", "Carpeta de capturas", "مجلد لقطات الشاشة", "โฟลเดอร์ภาพหน้าจอ", "Thư mục ảnh chụp", "Cartella screenshot", "Pasta de capturas", "Folder zrzutów ekranu" },
+        { "选择截图保存的文件夹", "選擇截圖儲存的資料夾", "Choose a folder for screenshots", "スクリーンショットの保存先を選択", "스크린샷 저장 폴더 선택", "Choisir un dossier pour les captures", "Ordner für Screenshots wählen", "Выберите папку для скриншотов", "Elige una carpeta para las capturas", "اختر مجلدًا للقطات الشاشة", "เลือกโฟลเดอร์สำหรับภาพหน้าจอ", "Chọn thư mục lưu ảnh chụp", "Scegli una cartella per gli screenshot", "Escolha uma pasta para as capturas", "Wybierz folder na zrzuty ekranu" },
     };
 
     int LangIndex()
@@ -358,6 +373,7 @@ class ConsoleApp : Form
         cbMode.SelectedIndex = mi < 0 ? 0 : mi;
         cbMode.Invalidate();
 
+        if (tShot != null) tShot.Text = T(20);
         btnSave.Text = T(17);
         btnReset.Text = T(18);
         RefreshLabels();
@@ -373,6 +389,18 @@ class ConsoleApp : Form
         p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
         p.CloseFigure();
         return p;
+    }
+
+    void PickShotDir()
+    {
+        string init = (shotDir != "" && Directory.Exists(shotDir)) ? shotDir : "";
+        SetForegroundWindow(Handle);
+        string picked = FolderPicker.Show(IntPtr.Zero, T(21), init);
+        if (picked != null && picked.Length > 0)
+        {
+            shotDir = picked;
+            RefreshLabels();
+        }
     }
 
     Button MakeButton(int x, int y, int w)
@@ -430,6 +458,11 @@ class ConsoleApp : Form
         btnShot.Text = capturing == 1 ? "请按键…" : KeyName(vkShot);
         btnVoice.Text = capturing == 2 ? "请按键…" : KeyName(vkVoice);
         if (btnToggle != null) btnToggle.Text = capturing == 3 ? "请按键…" : KeyName(vkToggle);
+        if (btnPath != null)
+        {
+            string defDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), lang == "en" ? "Deep Conversation" : "深度沟通");
+        btnPath.Text = shotDir == "" ? defDir : shotDir;
+        }
     }
 
     void StartCapture(int which)
@@ -477,6 +510,7 @@ class ConsoleApp : Form
             vkShot = ReadInt(s, "shot", vkShot);
             vkVoice = ReadInt(s, "voice", vkVoice);
             vkToggle = ReadInt(s, "toggle", vkToggle);
+            shotDir = ReadStr(s, "shotDir", "").Replace("\\\\", "\\");
             speed = ReadInt(s, "speed", 0);
             int w = ReadInt(s, "w", uiW);
             int h = ReadInt(s, "h", uiH);
@@ -559,7 +593,7 @@ class ConsoleApp : Form
     {
         textColor = cbColor.SelectedIndex == 1 ? "black" : "white";   // 以控件当前值为准（m17904）
         textFace = cbFace.SelectedIndex == 0 ? "hei" : "song";
-        string s = "{\r\n  \"shot\": " + vkShot + ",\r\n  \"voice\": " + vkVoice + ",\r\n  \"toggle\": " + vkToggle + ",\r\n  \"speed\": " + (int)numSpeed.Value + ",\r\n  \"w\": " + (int)numW.Value + ",\r\n  \"h\": " + (int)numH.Value + ",\r\n  \"font\": " + (int)numFont.Value + ",\r\n  \"color\": \"" + textColor + "\",\r\n  \"face\": \"" + textFace + "\",\r\n  \"voiceMode\": \"" + voiceMode + "\",\r\n  \"alpha\": " + (int)numAlpha.Value + ",\r\n  \"lang\": \"" + lang + "\"\r\n}\r\n";
+        string s = "{\r\n  \"shot\": " + vkShot + ",\r\n  \"voice\": " + vkVoice + ",\r\n  \"toggle\": " + vkToggle + ",\r\n  \"speed\": " + (int)numSpeed.Value + ",\r\n  \"w\": " + (int)numW.Value + ",\r\n  \"h\": " + (int)numH.Value + ",\r\n  \"font\": " + (int)numFont.Value + ",\r\n  \"color\": \"" + textColor + "\",\r\n  \"face\": \"" + textFace + "\",\r\n  \"voiceMode\": \"" + voiceMode + "\",\r\n  \"alpha\": " + (int)numAlpha.Value + ",\r\n  \"lang\": \"" + lang + "\",\r\n  \"shotDir\": \"" + shotDir.Replace("\\", "\\\\") + "\"\r\n}\r\n";
         File.WriteAllText(cfgPath, s, new UTF8Encoding(false));
         RefreshLabels();
     }
@@ -928,4 +962,93 @@ class Chips : Control
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
     }
+}
+
+
+public static class FolderPicker
+{
+    [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IFileDialog
+    {
+        [PreserveSig] int Show(IntPtr parent);
+        void SetFileTypes(uint c, IntPtr rg);
+        void SetFileTypeIndex(uint i);
+        void GetFileTypeIndex(out uint i);
+        void Advise(IntPtr p, out uint c);
+        void Unadvise(uint c);
+        void SetOptions(uint f);
+        void GetOptions(out uint f);
+        void SetDefaultFolder(IShellItem p);
+        void SetFolder(IShellItem p);
+        void GetFolder(out IShellItem p);
+        void GetCurrentSelection(out IShellItem p);
+        void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string n);
+        void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string n);
+        void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string t);
+        void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string t);
+        void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string t);
+        void GetResult(out IShellItem p);
+        void AddPlace(IShellItem p, int fdap);
+        void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string e);
+        void Close(int hr);
+        void SetClientGuid(ref Guid g);
+        void ClearClientData();
+        void SetFilter(IntPtr f);
+    }
+
+    const uint FOS_PICKFOLDERS = 0x20;
+    const uint FOS_FORCEFILESYSTEM = 0x40;
+    const uint FOS_PATHMUSTEXIST = 0x800;
+    const uint SIGDN_FILESYSPATH = 0x80058000;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(string name, IntPtr bind, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItem item);
+
+    public static string Show(IntPtr owner, string title, string initial)
+    {
+        Type t = Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7"));
+        IFileDialog dlg = (IFileDialog)Activator.CreateInstance(t);
+        try
+        {
+            uint opts;
+            dlg.GetOptions(out opts);
+            dlg.SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+            if (!string.IsNullOrEmpty(title)) dlg.SetTitle(title);
+            if (!string.IsNullOrEmpty(initial) && System.IO.Directory.Exists(initial))
+            {
+                try
+                {
+                    IShellItem item = null;
+                    Guid iid = typeof(IShellItem).GUID;
+                    SHCreateItemFromParsingName(initial, IntPtr.Zero, ref iid, out item);
+                    if (item != null) dlg.SetFolder(item);
+                }
+                catch { }
+            }
+            int hr = dlg.Show(owner);
+            if (hr != 0) return null;
+            IShellItem res;
+            dlg.GetResult(out res);
+            if (res == null) return null;
+            IntPtr p;
+            res.GetDisplayName(SIGDN_FILESYSPATH, out p);
+            string path = Marshal.PtrToStringUni(p);
+            Marshal.FreeCoTaskMem(p);
+            return path;
+        }
+        finally
+        {
+            if (dlg != null) Marshal.ReleaseComObject(dlg);
+        }
+    }
+}
+
+[ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IShellItem
+{
+    void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+    void GetParent(out IShellItem ppsi);
+    void GetDisplayName(uint sigdnName, out IntPtr ppszName);
+    void GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
+    void Compare(IShellItem psi, uint hint, out int piOrder);
 }
