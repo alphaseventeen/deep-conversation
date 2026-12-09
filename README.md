@@ -216,7 +216,7 @@ Compare the sizes before you run anything. If they do not match, do not install 
 | Main exe | 65,024 bytes |
 | Console exe | 67,072 bytes |
 
-The exe sizes are the most direct signal that nothing has been added - they only change when the code changes. For the exact archive size and the unpacked total, see the release page and `SHA256.txt`: the documentation itself changes, so the package size moves with it. This build is **v1.0**.
+The package contains 27 files - 13 in the root folder, the plugin folder and the stability patch folder. The exe sizes are the most direct signal that nothing has been added - they only change when the code changes. For the exact archive size and the unpacked total, see the release page and `SHA256.txt`: the documentation itself changes, so the package size moves with it. This build is **v1.0**.
 
 For a stricter check, compare the hash yourself:
 
@@ -494,7 +494,7 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 | 主程序 exe | 65,024 字节 |
 | 控制台 exe | 67,072 字节 |
 
-exe 的大小是最直接的信号：只要代码没变，字节数就不会变。压缩包大小和文件总数会随文档改动而变，准确值以 Release 页面和 `SHA256.txt` 为准。当前版本 **v1.0**。
+整个包一共 27 个文件：根目录 13 个，其余在 `plugin\` 与 `stability patch 稳定性补丁\` 里。exe 的大小是最直接的信号：只要代码没变，字节数就不会变。压缩包大小和文件总数会随文档改动而变，准确值以 Release 页面和 `SHA256.txt` 为准。当前版本 **v1.0**。
 
 想更严格就自己比哈希：
 
