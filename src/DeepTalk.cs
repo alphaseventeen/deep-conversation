@@ -227,7 +227,7 @@ class DeepTalkForm : Form
             : Path.Combine(pics, enNames ? "Deep Conversation" : "深度沟通");
         ApplyShotDir(false);
         if (enNames) shiftFile = Path.Combine(dataDir, "offset.txt");
-        posFile = Path.Combine(dataDir, enNames ? "position.txt" : "位置.txt");
+        posFile = Path.Combine(dataDir, "Position 位置.txt");
         scroll = new Timer();
         scroll.Interval = 40;
         scroll.Tick += delegate { ScrollTick(); };
@@ -260,7 +260,7 @@ class DeepTalkForm : Form
         ClientSize = new Size((int)(uiW * dpi), (int)(uiH * dpi));
         Location = new Point((int)(60 * dpi), (int)(120 * dpi));
 
-        // 恢复上次拖到的位置（位置.txt 里是 "x,y"，落在屏幕内才采用）
+        // 恢复上次拖到的位置（Position 位置.txt 里是 "x,y"，落在屏幕内才采用）
         try
         {
             if (File.Exists(posFile))
