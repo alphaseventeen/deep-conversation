@@ -645,7 +645,7 @@ class DeepTalkForm : Form
             if (fk >= 50 && fk <= 1000) fontK = fk / 100f;
             Log("[cfg ] 字体=" + (int)(fontK * 100) + "% 颜色=" + (blackText ? "黑" : "白") + " 字形=" + fontName);
             string lc = ReadJsonText(s, "lang").Trim();
-            lang = Array.IndexOf(BarCodes, lc) >= 0 ? lc : "zh";
+            lang = Array.IndexOf(BarCodes, lc) >= 0 ? lc : DetectLang();
             curFamily = FamilyForLang();
             int av = ReadJsonInt(s, "alpha", 100);   // 整条透明度 0~100
             if (av < 0) av = 0;
@@ -731,6 +731,19 @@ class DeepTalkForm : Form
         catch (Exception ex) { Log("[hot ] 派发失败 " + ex.GetType().Name + ": " + ex.Message); }
     }
 
+    internal static string DetectLang()
+    {
+        try
+        {
+            System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.CurrentUICulture;
+            string n = ci.Name;
+            if (n.StartsWith("zh-TW") || n.StartsWith("zh-HK") || n.StartsWith("zh-MO")) return "zhTW";
+            string two = ci.TwoLetterISOLanguageName;
+            string[] ok = { "zh", "en", "ja", "ko", "fr", "de", "ru", "es", "it", "pt", "pl", "ar", "th", "vi" };
+            return Array.IndexOf(ok, two) >= 0 ? two : "en";
+        }
+        catch { return "en"; }
+    }
     void PollKeys()
     {
         try

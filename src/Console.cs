@@ -381,6 +381,19 @@ class ConsoleApp : Form
         RefreshLabels();
         Invalidate();
     }
+    internal static string DetectLang()
+    {
+        try
+        {
+            System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.CurrentUICulture;
+            string n = ci.Name;
+            if (n.StartsWith("zh-TW") || n.StartsWith("zh-HK") || n.StartsWith("zh-MO")) return "zhTW";
+            string two = ci.TwoLetterISOLanguageName;
+            string[] ok = { "zh", "en", "ja", "ko", "fr", "de", "ru", "es", "it", "pt", "pl", "ar", "th", "vi" };
+            return Array.IndexOf(ok, two) >= 0 ? two : "en";
+        }
+        catch { return "en"; }
+    }
     internal static GraphicsPath Round(Rectangle r, int rad)
     {
         GraphicsPath p = new GraphicsPath();
@@ -523,7 +536,7 @@ class ConsoleApp : Form
             int f = ReadInt(s, "font", 100);
             if (f >= 50 && f <= 1000) numFont.Value = f;
             string lc = ReadStr(s, "lang", "zh");
-            lang = Array.IndexOf(LangCodes, lc) >= 0 ? lc : "zh";
+            lang = Array.IndexOf(LangCodes, lc) >= 0 ? lc : DetectLang();
             cbLang.SelectedIndex = Array.IndexOf(LangCodes, lang);
             int av = ReadInt(s, "alpha", 100);   // 0~100
             if (av >= 0 && av <= 100) numAlpha.Value = av;
