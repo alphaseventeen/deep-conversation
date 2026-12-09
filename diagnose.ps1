@@ -119,7 +119,7 @@ if (Test-Path $link) {
 }
 
 # 7. 面板在不在跑
-$panel = Get-Process -Name '深度沟通' -ErrorAction SilentlyContinue | Select-Object -First 1
+$panel = Get-Process | Where-Object { $_.ProcessName -like '*深度沟通*' -or $_.ProcessName -like 'Deep Conversation*' } | Select-Object -First 1
 if ($panel) { Add-Line 'OK ' "面板在运行（PID $($panel.Id)）" }
 else { Add-Line '?? ' "面板没在运行——字幕条不会出现，语音和截图键也不响应" ; $warn++ }
 
@@ -136,7 +136,7 @@ if ($bad -gt 0) { $verdict = "有 $bad 项必须修，$warn 项提醒。" ; Writ
 elseif ($warn -gt 0) { $verdict = "没有硬伤，$warn 项提醒。" ; Write-Host "结论：$verdict" -ForegroundColor Yellow }
 else { $verdict = '一切正常。' ; Write-Host "结论：$verdict" -ForegroundColor Green }
 
-$out = Join-Path $here '诊断结果.txt'
+$out = Join-Path $here 'Diagnose result 诊断结果.txt'
 $head = @(
     '深度沟通 诊断结果',
     ('时间：' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
