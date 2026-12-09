@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AI交互辅助插件 AI interactive assistant plugin",
+  "description": "按住说话、按键截图，含可开关的滚动字幕条｜Hold to talk, hotkey screenshot, with a toggleable scrolling subtitle bar",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
