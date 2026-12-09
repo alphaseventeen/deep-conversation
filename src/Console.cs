@@ -354,7 +354,7 @@ class ConsoleApp : Form
         t9.Text = T(9);
         t6.Text = T(10);
         t7.Text = T(13);
-        tLang.Text = T(16);
+        tLang.Text = "Language 语言";   // 这一行固定双语，不跟随界面语言
 
         int ci = cbColor.SelectedIndex, fi = cbFace.SelectedIndex, mi = cbMode.SelectedIndex;
         cbColor.Items.Clear();
