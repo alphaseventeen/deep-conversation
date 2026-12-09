@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
         online: '深度沟通已连接',
         onlineTitle: '按住 Pause 录音并自动发送，PrtSc 截图',
         offline: '深度沟通未开启',
-        offlineTitle: '没有连上深度沟通的本地桥，先启动 深度沟通.exe',
+        offlineTitle: '没有连上深度沟通的本地桥，先启动 Deep Conversation 深度沟通.exe',
       },
       zhTW: {
         online: '深度溝通已連接',
@@ -39,7 +39,7 @@ window.__ModuleLoader__.load({
         online: 'Deep Conversation ON',
         onlineTitle: 'Hold Pause to record and send; PrtSc to screenshot',
         offline: 'Deep Conversation OFF',
-        offlineTitle: 'Local bridge unreachable — start 深度沟通.exe first',
+        offlineTitle: 'Local bridge unreachable — start Deep Conversation 深度沟通.exe first',
       },
     };
 
@@ -572,7 +572,7 @@ window.__ModuleLoader__.load({
 
         ctx.slots.inject('conversation.composer.dock', () =>
           ctx.slots.register(
-            { name: 'conversation.composer.dock', id: 'hold-talk-badge', order: 60 },
+            { name: 'conversation.composer.dock', id: 'deep-conversation-badge', order: 60 },
             BadgeHost,
           ),
         );

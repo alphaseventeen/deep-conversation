@@ -34,7 +34,7 @@ There is only one download now. On first launch the interface language follows y
 
 ## 3. Installing is one step: unzip, double-click
 
-Unzip the package anywhere you like (for example `D:\Deep Conversation`; avoid special characters in the path), then **double-click `Deep Conversation 深度沟通.exe`**.
+Unzip the package anywhere you like (for example `D:\深度沟通`; avoid special characters in the path), then **double-click `Deep Conversation 深度沟通.exe`**.
 
 On first launch it links its plugin into your DSH profile and checks dependencies. When a subtitle bar appears at the top of the screen, it is running.
 
@@ -146,9 +146,9 @@ To change it: click the **Screenshot folder** row in the console → pick a fold
 
 Windows 11 sends `Print Screen` to the system screenshot tool by default. On some machines that entry point is broken — **no window appears, but the key is swallowed**, which looks exactly like "the key does nothing".
 
-To remove that conflict completely, double-click **`Disable Windows PrtSc 关闭Windows截图接管.bat`**. After that, `Print Screen` belongs to Deep Conversation alone.
+To remove that conflict completely, double-click **`Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat`**. After that, `Print Screen` belongs to Deep Conversation alone.
 
-- To undo, double-click `Restore Windows PrtSc 恢复Windows截图接管.bat`.
+- To undo, double-click `Restore Windows PrtSc 恢复Windows截图接管（Double-click双击）.bat`.
 - Neither file needs administrator rights.
 - System screenshots still work with `Win + Shift + S`.
 - **This step is optional**: everything works without it; it only removes one source of conflicts.
@@ -179,8 +179,8 @@ When DSH is minimised or in the background, the browser engine stretches timers 
 
 | File | What it does |
 | --- | --- |
-| `Disable DSH Throttling 关闭DSH降频模式.bat` | adds the no-throttle parameters to the desktop, Start-menu and taskbar shortcuts, then restarts DSH |
-| `Restore DSH Normal 恢复DSH纯净模式.bat` | removes the parameters and returns to a normal launch |
+| `Disable DSH Throttling 关闭DSH降频模式（Double-click双击）.bat` | adds the no-throttle parameters to the desktop, Start-menu and taskbar shortcuts, then restarts DSH |
+| `Restore DSH Normal 恢复DSH纯净模式（Double-click双击）.bat` | removes the parameters and returns to a normal launch |
 
 **This step is optional**: everything works without it; you just get the occasional hiccup in the background.
 
@@ -195,8 +195,8 @@ The terminal prints the result: green `Done. DSH is running in fast mode.` means
 | `Deep Conversation 深度沟通.exe` | main program: subtitle bar, screenshot, voice, status badge, tray icon |
 | `Deep Conversation Console 深度沟通控制台.exe` | the settings window |
 | `Install 安装.bat` / `install.ps1` | link the DSH plugin (the main program also does this on start) |
-| `Uninstall 卸载.bat` / `uninstall.ps1` | unlink it |
-| `Diagnose 诊断.bat` / `diagnose.ps1` | nine-point self-check, writes `诊断结果.txt` |
+| `Uninstall 卸载（Double-click双击）.bat` / `Uninstall 卸载.ps1` | unlink it |
+| `Diagnose 诊断（Double-click双击）.bat` / `diagnose.ps1` | nine-point self-check, writes `Diagnose result 诊断结果.txt` |
 | `verified-dsh-version 已验证版本.txt` | the DSH version this build was verified against |
 | `config.json` | all settings. Delete it to return to defaults |
 | `shutter.wav` | the shutter sound |
@@ -205,7 +205,7 @@ The terminal prints the result: green `Done. DSH is running in fast mode.` means
 | `stability patch 稳定性补丁\` | optional switches, see sections 8 and 9 |
 | `plugin\` | the DSH plugin itself, linked into the profile |
 | `logs\` | runtime logs - look here first when something breaks |
-| `位置.txt` | last position of the subtitle bar; delete it to reset |
+| `Position 位置.txt` | last position of the subtitle bar; delete it to reset |
 
 ### Size check: how to tell you got the original
 
@@ -216,12 +216,12 @@ Compare the sizes before you run anything. If they do not match, do not install 
 | Main exe | 65,536 bytes |
 | Console exe | 67,072 bytes |
 
-The package contains 27 files - 13 in the root folder, the plugin folder and the stability patch folder. The exe sizes are the most direct signal that nothing has been added - they only change when the code changes. For the exact archive size and the unpacked total, see the release page and `SHA256.txt`: the documentation itself changes, so the package size moves with it. This build is **v1.0**.
+The package contains 26 files - 13 in the root folder, the plugin folder and the stability patch folder. The exe sizes are the most direct signal that nothing has been added - they only change when the code changes. For the exact archive size and the unpacked total, see the release page and `SHA256.txt`: the documentation itself changes, so the package size moves with it. This build is **v1.0**.
 
 For a stricter check, compare the hash yourself:
 
 ```powershell
-Get-FileHash .\DeepConversation-v1.0.zip -Algorithm SHA256
+Get-FileHash .\深度沟通-v1.0.zip -Algorithm SHA256
 ```
 
 It must match the line in `SHA256.txt` exactly. If it does not, the download is corrupt or has been modified - delete it and download again.
@@ -247,12 +247,12 @@ Reachable from this machine only. Nothing is exposed outside.
 
 ## 12. Uninstalling
 
-Double-click `Uninstall 卸载.bat` and type y. It removes the plugin link and its registration from DSH; **the folder itself is left alone**. To reinstall, just start `Deep Conversation 深度沟通.exe` again.
+Double-click `Uninstall 卸载（Double-click双击）.bat` and type y. It removes the plugin link and its registration from DSH; **the folder itself is left alone**. To reinstall, just start `Deep Conversation 深度沟通.exe` again.
 
 To clean up completely, also delete these two locations if they exist:
 
 - `Pictures\Deep Conversation\` (your screenshot archive)
-- `%LOCALAPPDATA%\DeepTalk\hold-talk` (leftover copy from older versions; `Uninstall 卸载.bat` cleans it automatically)
+- `%LOCALAPPDATA%\DeepTalk\hold-talk` (leftover copy from older versions; `Uninstall 卸载（Double-click双击）.bat` cleans it automatically)
 
 ---
 
@@ -264,10 +264,10 @@ It does not take over your mouse or keyboard, does not read your files, and does
 
 | Symptom | Cause / fix |
 | --- | --- |
-| Pressing `Print Screen` does nothing | (1) Windows grabbed the key → run `Disable Windows PrtSc 关闭Windows截图接管.bat`; (2) the subtitle bar program is not running → double-click `Deep Conversation 深度沟通.exe`; (3) another app (WPS, QQ, Snipaste, a recorder) grabbed the key → try rebinding to `F9` in the console |
+| Pressing `Print Screen` does nothing | (1) Windows grabbed the key → run `Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat`; (2) the subtitle bar program is not running → double-click `Deep Conversation 深度沟通.exe`; (3) another app (WPS, QQ, Snipaste, a recorder) grabbed the key → try rebinding to `F9` in the console |
 | Screenshots don't respond while the bar is scrolling | fixed (key polling moved to its own thread); upgrade to the current version |
-| Screenshots fail when nothing has focus | same fix; also run `Disable Windows PrtSc 关闭Windows截图接管.bat` once |
-| It only sends when I switch back to DSH | background throttling → run `Disable DSH Throttling 关闭DSH降频模式.bat` |
+| Screenshots fail when nothing has focus | same fix; also run `Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat` once |
+| It only sends when I switch back to DSH | background throttling → run `Disable DSH Throttling 关闭DSH降频模式（Double-click双击）.bat` |
 | The subtitle bar disappeared | `Insert` was pressed; press it again |
 | The bar doesn't scroll anything | no new reply yet, or `滚动.txt` in `%TEMP%` is locked by another program |
 | Voice doesn't work | wrong default recording device; try the other recording mode in the console |
@@ -278,7 +278,7 @@ It does not take over your mouse or keyboard, does not read your files, and does
 ### Where to look first
 
 1. The date-named log files in `logs\` — the last few lines usually say what happened.
-2. Run `Diagnose 诊断.bat` and send me `诊断结果.txt`.
+2. Run `Diagnose 诊断（Double-click双击）.bat` and send me `Diagnose result 诊断结果.txt`.
 3. `verified-dsh-version 已验证版本.txt` records the DSH version this build was tested against; after a DSH upgrade they may no longer match.
 
 ---
@@ -424,9 +424,9 @@ Windows 右下角通知区域还有一个图标（对话气泡），鼠标停上
 
 Windows 11 默认把 `PrtSc` 交给系统截图工具。有些机器上那个入口是坏的——**不弹窗，但把按键吞掉**，表现就是「按了没反应」。
 
-想彻底避开这个冲突，双击 **`Disable Windows PrtSc 关闭Windows截图接管.bat`**。之后 `PrtSc` 只归深度沟通。
+想彻底避开这个冲突，双击 **`Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat`**。之后 `PrtSc` 只归深度沟通。
 
-- 想还原，双击 `Restore Windows PrtSc 恢复Windows截图接管.bat`。
+- 想还原，双击 `Restore Windows PrtSc 恢复Windows截图接管（Double-click双击）.bat`。
 - 这两个文件不需要管理员权限。
 - 关掉之后系统截图还能用 `Win + Shift + S`。
 - **这一步是可选的**：不跑也能用，跑了只是少一处冲突。
@@ -457,8 +457,8 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 
 | 文件              | 作用                                 |
 | --------------- | ---------------------------------- |
-| `Disable DSH Throttling 关闭DSH降频模式.bat` | 给桌面、开始菜单、任务栏三个快捷方式加上不降频参数，然后重启 DSH |
-| `Restore DSH Normal 恢复DSH纯净模式.bat`   | 把参数撤掉，恢复常规启动                       |
+| `Disable DSH Throttling 关闭DSH降频模式（Double-click双击）.bat` | 给桌面、开始菜单、任务栏三个快捷方式加上不降频参数，然后重启 DSH |
+| `Restore DSH Normal 恢复DSH纯净模式（Double-click双击）.bat`   | 把参数撤掉，恢复常规启动                       |
 
 **这一步是可选的**：不跑也能用，只是后台时按键转发会偶尔出现不稳定的情况。
 
@@ -473,8 +473,8 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 | `Deep Conversation 深度沟通.exe` | 主程序：字幕条、截图、语音、状态角标、托盘图标 |
 | `Deep Conversation Console 深度沟通控制台.exe` | 设置窗口 |
 | `Install 安装.bat` / `install.ps1` | 把插件接到 DSH（主程序启动时也会自动做一次） |
-| `Uninstall 卸载.bat` / `uninstall.ps1` | 断开连接 |
-| `Diagnose 诊断.bat` / `diagnose.ps1` | 九项自检，结果写进 `诊断结果.txt` |
+| `Uninstall 卸载（Double-click双击）.bat` / `Uninstall 卸载.ps1` | 断开连接 |
+| `Diagnose 诊断（Double-click双击）.bat` / `diagnose.ps1` | 九项自检，结果写进 `Diagnose result 诊断结果.txt` |
 | `verified-dsh-version 已验证版本.txt` | 这一版验证过的 DSH 版本号 |
 | `config.json` | 全部设置，删掉即恢复默认 |
 | `shutter.wav` | 快门声 |
@@ -483,7 +483,7 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 | `stability patch 稳定性补丁\` | 可选开关，见第八、第九节 |
 | `plugin\` | 插件本体，被链接进 DSH 的 profile |
 | `logs\` | 运行日志，出问题先看这里 |
-| `位置.txt` | 字幕条上次的位置，删掉即回到默认 |
+| `Position 位置.txt` | 字幕条上次的位置，删掉即回到默认 |
 
 ### 大小对照：怎么判断你拿到的是原版
 
@@ -525,12 +525,12 @@ Get-FileHash .\深度沟通-v1.0.zip -Algorithm SHA256
 
 ## 十二、卸载
 
-双击 `Uninstall 卸载.bat`，输入 YES 回车。它会删掉 DSH 里的插件链接和登记项；**这个文件夹本身不动**，想重装再双击一次 `Deep Conversation 深度沟通.exe` 就会接回去。
+双击 `Uninstall 卸载（Double-click双击）.bat`，输入 YES 回车。它会删掉 DSH 里的插件链接和登记项；**这个文件夹本身不动**，想重装再双击一次 `Deep Conversation 深度沟通.exe` 就会接回去。
 
 想彻底清干净，再删这两个位置（如果存在）：
 
 - `图片\深度沟通\`（截图存档）
-- `%LOCALAPPDATA%\DeepTalk\hold-talk`（旧版插件副本残留，`Uninstall 卸载.bat` 会自动清理）
+- `%LOCALAPPDATA%\DeepTalk\hold-talk`（旧版插件副本残留，`Uninstall 卸载（Double-click双击）.bat` 会自动清理）
 
 ---
 
@@ -542,10 +542,10 @@ Get-FileHash .\深度沟通-v1.0.zip -Algorithm SHA256
 
 | 现象            | 原因 / 处理                                                        |
 | ------------- | -------------------------------------------------------------- |
-| 按 `PrtSc` 没反应 | ①Windows 抢了键 → 跑 `Disable Windows PrtSc 关闭Windows截图接管.bat`；②字幕条程序没在跑 → 双击 `Deep Conversation 深度沟通.exe`；③别的软件（WPS、QQ、Snipaste、录屏工具）抢了键 → 控制台改成 `F9` 试一下 |
+| 按 `PrtSc` 没反应 | ①Windows 抢了键 → 跑 `Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat`；②字幕条程序没在跑 → 双击 `Deep Conversation 深度沟通.exe`；③别的软件（WPS、QQ、Snipaste、录屏工具）抢了键 → 控制台改成 `F9` 试一下 |
 | 弹幕在滚的时候截图没反应  | 已修（按键轮询挪到独立线程），升级到当前版本即可                                       |
-| 没焦点时截图失灵      | 同上，跑一次 `Disable Windows PrtSc 关闭Windows截图接管.bat`                                     |
-| 要切回 DSH 才发出去  | 后台降频 → 跑 `Disable DSH Throttling 关闭DSH降频模式.bat`                                       |
+| 没焦点时截图失灵      | 同上，跑一次 `Disable Windows PrtSc 关闭Windows截图接管（Double-click双击）.bat`                                     |
+| 要切回 DSH 才发出去  | 后台降频 → 跑 `Disable DSH Throttling 关闭DSH降频模式（Double-click双击）.bat`                                       |
 | 字幕条不见了        | 按过 `Insert`，再按一次                                               |
 | 字幕条不滚字幕       | 没有新的回复；或 `%TEMP%` 里 `滚动.txt` 被别的程序占用                           |
 | 不能说话          | 系统默认录音设备不对；控制台里换录音模式试试                                         |
@@ -556,5 +556,5 @@ Get-FileHash .\深度沟通-v1.0.zip -Algorithm SHA256
 ### 出问题先看哪里
 
 1. `logs\` 里按日期命名的日志文件，最后几行通常写着原因。
-2. 跑一次 `诊断.bat`，把 `诊断结果.txt` 发我。
+2. 跑一次 `Diagnose 诊断（Double-click双击）.bat`，把 `Diagnose result 诊断结果.txt` 发我。
 3. `已验证版本.txt` 记的是验证过的 DSH 版本，DSH 升级后可能对不上。
