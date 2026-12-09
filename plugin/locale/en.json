@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Deep Conversation",
-    "description": "Hold Pause to dictate and release to send; press PrtSc to capture the screen and send it automatically. Both keys are configurable in the Deep Conversation console.",
+    "description": "AI interactive assistant plugin",
     "detail": "docs/DETAIL.md"
   }
 }

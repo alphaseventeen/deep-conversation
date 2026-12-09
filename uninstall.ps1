@@ -2,12 +2,12 @@
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-Write-Host "深度沟通 卸载器" -ForegroundColor Cyan
+Write-Host "Deep Conversation 深度沟通 - Uninstall 卸载" -ForegroundColor Cyan
 Write-Host ""
 
 # 新旧两个包名都清，避免旧版本装过的机器留下孤儿登记
-$names = @('@local/deep-conversation', '@local/hold-talk')
-$links = @('deep-conversation', 'hold-talk')
+$names = @('@local/deep-conversation', '@local/deep-conversation-ch', '@local/deep-conversation-en', '@local/hold-talk')
+$links = @('deep-conversation', 'deep-conversation-ch', 'deep-conversation-en', 'hold-talk')
 
 $profRoot = Join-Path $env:USERPROFILE '.dsh\profiles'
 if (-not (Test-Path $profRoot)) { Write-Host "这台机器上没有 DSH，无需卸载。"; exit 0 }
@@ -53,5 +53,5 @@ if (Test-Path $legacy) {
 }
 
 Write-Host ""
-Write-Host "卸载完成。重启 DSH 后生效。" -ForegroundColor Green
-Write-Host "（客户端文件夹本身没动，里面的 plugin\ 还在，重新双击 深度沟通.exe 会自动接回去。）"
+Write-Host "Uninstalled. Restart DSH to take effect. 卸载完成，重启 DSH 后生效。" -ForegroundColor Green
+Write-Host "（客户端文件夹本身没动，plugin\ 还在；再双击主程序会自动接回去 / the client folder is untouched, just run the app again.）"

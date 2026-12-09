@@ -1,4 +1,289 @@
-# 深度沟通 Deep Conversation v1.0
+# Deep Conversation 深度沟通 v1.0
+
+One desktop companion, two languages in one package: it feeds screenshots and speech into DSH and shows the answer on an always-on-top subtitle bar.
+一个安装包、双语界面：把截图和语音送进 DSH，再用一条置顶字幕条把答案显示出来。
+
+---
+
+# English
+
+A desktop companion that feeds screenshots and speech into DSH, and shows the answer in a subtitle bar.
+
+It does exactly three things: **one key sends the screen in**, **one key sends your voice in**, **the answer comes back on an always-on-top subtitle bar**.
+
+---
+
+## 1. One package, 15 languages
+
+There is only one download now. On first launch the interface language follows your Windows display language (Chinese system -> Simplified or Traditional Chinese, Japanese -> Japanese, otherwise English). You can change it any time in the console; 15 languages are available.
+
+| | Value |
+| --- | --- |
+| Programs | `Deep Conversation 深度沟通.exe` (main), `Deep Conversation Console 深度沟通控制台.exe` (settings) |
+| Default screenshot folder | `Pictures\深度沟通\` for a Chinese interface, `Pictures\Deep Conversation\` otherwise; change it in the console |
+| Manual | this file - English first, Chinese below |
+
+---
+
+## 2. Before you start
+
+1. **DeepSeek Harness desktop is installed and signed in.**
+2. **Windows 10 or Windows 11.** Administrator rights are not required, but recommended.
+
+---
+
+## 3. Installing is one step: unzip, double-click
+
+Unzip the package anywhere you like (for example `D:\Deep Conversation`; avoid special characters in the path), then **double-click `Deep Conversation 深度沟通.exe`**.
+
+On first launch it links its plugin into your DSH profile and checks dependencies. When a subtitle bar appears at the top of the screen, it is running.
+
+### How to confirm it worked
+
+- A small badge appears below the DSH composer: **Deep Conversation ON**, with a speech-bubble icon.
+- Open `Deep Conversation Console.exe` and you see twelve settings.
+- Press `Print Screen` once, and a new png appears in `Pictures\Deep Conversation\`.
+
+All three good means you are done.
+
+> A badge reading **Deep Conversation OFF** does not mean the install is broken — it only means **the subtitle bar program is not running**. Double-click `Deep Conversation 深度沟通.exe`.
+
+---
+
+## 4. What it does
+
+| Feature | How | What you get |
+| --- | --- | --- |
+| **Screenshot analysis** | press `Print Screen` | the image is saved and copied to the clipboard; about 1 second later it is placed into the DSH composer and sent |
+| **Voice input** | hold `Pause`, speak, release | transcribed and sent automatically |
+| **Always-on-top bar** | automatic | replies scroll across it in a pixel font, no window switching |
+| **Status badge** | automatic | sits in the status bar, shows the connection state |
+| **Tray icon** | automatic | speech-bubble icon by the clock: left-click toggles the bar, right-click opens the console or quits |
+
+Every key can be rebound in the console.
+
+---
+
+## 5. Using it
+
+### Ask with a screenshot
+
+1. Leave the thing you want to ask about on screen — a web page, an error dialog, a game, a PDF.
+2. Press `Print Screen`.
+3. About a second later the image appears in the DSH composer and is sent.
+4. The answer shows up in the conversation and on the subtitle bar.
+
+**Why one second:** the image has to be written to disk, put on the clipboard, and then picked up by the plugin. That second is a guard for the attachment; forcing it earlier loses the image.
+
+### Press to talk
+
+Hold `Pause`, speak, release to send. Don't like holding? Set **Recording mode** to **Click** in the console, and it becomes press-to-start, press-to-stop.
+
+### The two work together
+
+Press `Print Screen` for a shot, wait for it to land in the composer, then hold `Pause` and add one line: "how do I fix this error?" The image and the words go into the same conversation, which is far more accurate than the image alone.
+
+### Show / hide the bar
+
+Press `Insert` to collapse the whole bar, press again to bring it back. While collapsed it takes no space and does not block clicks.
+
+There is also a tray icon (speech bubble) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
+
+- **Left-click** = one `Insert` press: collapse or restore the bar
+- **Right-click** = the standard system menu with two items: Open console / Quit
+- If the icon is hidden, expand the overflow area (`^`) next to the clock
+
+---
+
+## 6. The console
+
+Double-click `Deep Conversation Console.exe`. After changing anything, click **Save**; almost every setting takes effect **immediately**, with no restart.
+
+| Item | Range | Default | When to change it |
+| --- | --- | --- | --- |
+| Screenshot key | any key | `Print Screen` | when another app fights for the key |
+| Voice key | any key | `Pause` | same |
+| Show / hide bar key | any key | `Insert` | same |
+| Screenshot folder | any folder | empty = `Pictures\Deep Conversation` | when you want shots elsewhere |
+| Recording mode | Hold to talk / Click | Hold to talk | long sentences you don't want to hold through |
+| Scroll speed | -7 (slowest) to 7 (fastest) | 0 | when it feels too fast or too slow |
+| Bar size | width 400–3000, height 40–800 | 1200 × 80 | new monitor, or a thin edge strip |
+| Font size | 50% – 1000% | 100% | text too small to read |
+| Bar opacity | 0% – 100% | 100% | want it more see-through |
+| Text colour | White / Black | White | black on light backgrounds |
+| Font style | Hei / Pixel | Hei | pick Pixel for the dot-matrix look |
+| Language | 15 languages | English | switches the console and the bar together |
+
+Two buttons at the bottom:
+
+- **Save** — writes `config.json`.
+- **Defaults** — resets the three hotkeys to `Print Screen` / `Pause` / `Insert`, clears the screenshot folder, and restores every appearance value.
+
+### Changing language
+
+English, 简体中文, 繁體中文, 日本語, 한국어, Français, Deutsch, Русский, Español, العربية, ไทย, Tiếng Việt, Italiano, Português, Polski.
+
+Arabic, Thai and Korean automatically switch to a system font that has those glyphs.
+
+### One note about opacity
+
+At 0% the bar is invisible but **still takes the clicks in that area**. To get it fully out of the way, collapse it with `Insert`.
+
+---
+
+## 7. Where screenshots go
+
+By default they are saved in `Pictures\Deep Conversation\` (paste `%USERPROFILE%\Pictures\Deep Conversation` into the Explorer address bar to open it).
+
+To change it: click the **Screenshot folder** row in the console → pick a folder → click Save. **No restart needed**; half a second later new shots land in the new folder.
+
+- A folder that doesn't exist is created automatically.
+- Clear the field to go back to the default folder.
+
+---
+
+## 8. Optional: turn off the Windows Print Screen takeover
+
+Windows 11 sends `Print Screen` to the system screenshot tool by default. On some machines that entry point is broken — **no window appears, but the key is swallowed**, which looks exactly like "the key does nothing".
+
+To remove that conflict completely, double-click **`Disable Windows PrtSc 关闭Windows截图接管.bat`**. After that, `Print Screen` belongs to Deep Conversation alone.
+
+- To undo, double-click `Restore Windows PrtSc 恢复Windows截图接管.bat`.
+- Neither file needs administrator rights.
+- System screenshots still work with `Win + Shift + S`.
+- **This step is optional**: everything works without it; it only removes one source of conflicts.
+
+### Another cause of "the key does nothing": other software grabs it
+
+`Print Screen` is the one key every program wants. **WPS Office, QQ, DingTalk, Snipaste, PixPin, LightShot and most screen recorders** install a global keyboard hook and consume the key before it ever reaches Deep Conversation.
+
+The symptom is identical to the one above: **nothing happens, and there is not a single line in the log** — because the key never arrived.
+
+The quickest way to tell them apart: **try a different key.** In the console set the screenshot key to `F9`, save, and press it.
+
+- The new key works immediately → the old key was taken by another program.
+- The new key also does nothing → the problem is inside Deep Conversation; see the troubleshooting section.
+
+Two fixes, pick either:
+
+1. **Rebind** (recommended): Console → Screenshot key → press `F9` → Save. `F9` and `F10` are almost never taken on a desktop.
+2. **Turn off the other program's hotkey**: for example WPS → Settings → Shortcuts → Screenshot, and unbind `Print Screen`.
+
+> Known to grab `Print Screen`: WPS Office, QQ, TIM, DingTalk, Snipaste, PixPin, LightShot, and most screen recorders.
+
+---
+
+## 9. Optional: DSH no-throttle mode
+
+When DSH is minimised or in the background, the browser engine stretches timers to about one second, which looks like "it only sends when I switch back to DSH". Three launch parameters avoid that.
+
+| File | What it does |
+| --- | --- |
+| `Disable DSH Throttling 关闭DSH降频模式.bat` | adds the no-throttle parameters to the desktop, Start-menu and taskbar shortcuts, then restarts DSH |
+| `Restore DSH Normal 恢复DSH纯净模式.bat` | removes the parameters and returns to a normal launch |
+
+**This step is optional**: everything works without it; you just get the occasional hiccup in the background.
+
+The terminal prints the result: green `Done. DSH is running in fast mode.` means success; red means the flags did not stick, and it will tell you to open DSH once from the desktop shortcut by hand.
+
+---
+
+## 10. What's in the folder
+
+| File | What it is |
+| --- | --- |
+| `Deep Conversation 深度沟通.exe` | main program: subtitle bar, screenshot, voice, status badge, tray icon |
+| `Deep Conversation Console 深度沟通控制台.exe` | the settings window |
+| `Install 安装.bat` / `install.ps1` | link the DSH plugin (the main program also does this on start) |
+| `Uninstall 卸载.bat` / `uninstall.ps1` | unlink it |
+| `Diagnose 诊断.bat` / `diagnose.ps1` | nine-point self-check, writes `诊断结果.txt` |
+| `verified-dsh-version 已验证版本.txt` | the DSH version this build was verified against |
+| `config.json` | all settings. Delete it to return to defaults |
+| `shutter.wav` | the shutter sound |
+| `LICENSE` | licence terms |
+| `A note from the author 作者的一段话.txt` | source and usage statement |
+| `stability patch 稳定性补丁\` | optional switches, see sections 8 and 9 |
+| `plugin\` | the DSH plugin itself, linked into the profile |
+| `logs\` | runtime logs - look here first when something breaks |
+| `位置.txt` | last position of the subtitle bar; delete it to reset |
+
+### Size check: how to tell you got the original
+
+Compare the sizes before you run anything. If they do not match, do not install - the download is either incomplete or someone has added something to it.
+
+| Item | Size |
+| --- | --- |
+| Main exe | 65,024 bytes |
+| Console exe | 67,072 bytes |
+
+The exe sizes are the most direct signal that nothing has been added - they only change when the code changes. For the exact archive size and the unpacked total, see the release page and `SHA256.txt`: the documentation itself changes, so the package size moves with it. This build is **v1.0**.
+
+For a stricter check, compare the hash yourself:
+
+```powershell
+Get-FileHash .\DeepConversation-v1.0.zip -Algorithm SHA256
+```
+
+It must match the line in `SHA256.txt` exactly. If it does not, the download is corrupt or has been modified - delete it and download again.
+
+---
+
+## 11. How it talks to the AI client
+
+Deep Conversation opens a bridge on this machine: `http://127.0.0.1:49321`. The DSH plugin reads state and screenshots through it.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /hold` | current state: `held` `seq` `lang` `shot` `hits` `holdMs` `name` |
+| `GET /shot/img` | the most recent screenshot |
+| `GET /say?t=text&c=1` | make the bar show and scroll text (5000 characters max) |
+| `GET /busy?v=1` | tell the bar the AI is thinking (shows "thinking") |
+| `GET /voice?p=recording` | voice state: recording / transcribing / idle |
+| `GET /dbg?t=text` | write a debug line to the log |
+
+Reachable from this machine only. Nothing is exposed outside.
+
+---
+
+## 12. Uninstalling
+
+Double-click `Uninstall 卸载.bat` and type y. It removes the plugin link and its registration from DSH; **the folder itself is left alone**. To reinstall, just start `Deep Conversation 深度沟通.exe` again.
+
+To clean up completely, also delete these two locations if they exist:
+
+- `Pictures\Deep Conversation\` (your screenshot archive)
+- `%LOCALAPPDATA%\DeepTalk\hold-talk` (leftover copy from older versions; `Uninstall 卸载.bat` cleans it automatically)
+
+---
+
+## 13. Boundaries and troubleshooting
+
+It does not take over your mouse or keyboard, does not read your files, and does not upload anything. Screenshots stay on your machine; the only upload happens when the plugin puts the image into the DSH composer and your own AI client sends it.
+
+### Common symptoms
+
+| Symptom | Cause / fix |
+| --- | --- |
+| Pressing `Print Screen` does nothing | (1) Windows grabbed the key → run `Disable Windows PrtSc 关闭Windows截图接管.bat`; (2) the subtitle bar program is not running → double-click `Deep Conversation 深度沟通.exe`; (3) another app (WPS, QQ, Snipaste, a recorder) grabbed the key → try rebinding to `F9` in the console |
+| Screenshots don't respond while the bar is scrolling | fixed (key polling moved to its own thread); upgrade to the current version |
+| Screenshots fail when nothing has focus | same fix; also run `Disable Windows PrtSc 关闭Windows截图接管.bat` once |
+| It only sends when I switch back to DSH | background throttling → run `Disable DSH Throttling 关闭DSH降频模式.bat` |
+| The subtitle bar disappeared | `Insert` was pressed; press it again |
+| The bar doesn't scroll anything | no new reply yet, or `滚动.txt` in `%TEMP%` is locked by another program |
+| Voice doesn't work | wrong default recording device; try the other recording mode in the console |
+| Several shots in a row, only the last is handled | by design — one image per request |
+| Badge says **Deep Conversation OFF** | the subtitle bar program is not running; double-click `Deep Conversation 深度沟通.exe` |
+| The badge is gone entirely | DSH was restarted and the plugin did not load → restart DSH |
+
+### Where to look first
+
+1. The date-named log files in `logs\` — the last few lines usually say what happened.
+2. Run `Diagnose 诊断.bat` and send me `诊断结果.txt`.
+3. `verified-dsh-version 已验证版本.txt` records the DSH version this build was tested against; after a DSH upgrade they may no longer match.
+
+---
+
+# 中文
 
 截图和语音快速接入DSH及弹幕反馈的桌面端伴侣。
 
@@ -6,16 +291,15 @@
 
 
 
-## 一、两个版本
+## 一、一个包，十五种语言
 
-|        | 中文版                      | 海外版                                                     |
-| ------ | ------------------------ | ------------------------------------------------------- |
-| 程序名    | `深度沟通.exe`、`深度沟通控制台.exe` | `Deep Conversation.exe`、`Deep Conversation Console.exe` |
-| 界面语言   | 默认简体中文（可切十五种）            | 默认 English（可切十五种）                                       |
-| 截图默认目录 | `图片\深度沟通\`               | `Pictures\Deep Conversation\`                           |
-| 说明文档   | 本文件                      | `README.md`                                             |
+现在只有一个下载包。首次启动时，界面语言跟随 Windows 显示语言（中文系统 → 简体或繁体中文，日文系统 → 日文，其余 → 英文），之后可在控制台随时改，共十五种。
 
-两个版本**功能完全一样**，只是文件名和默认语言不同。同一台机器上可以只装一个。
+|        | 说明 |
+| ------ | ---- |
+| 程序名 | 主程序 `Deep Conversation 深度沟通.exe`、设置窗口 `Deep Conversation Console 深度沟通控制台.exe` |
+| 截图默认目录 | 中文界面为 `图片\深度沟通\`，其余语言为 `Pictures\Deep Conversation\`；可在控制台改 |
+| 说明文档 | 本文件——英文在前，中文在后 |
 
 ---
 
@@ -28,19 +312,19 @@
 
 ## 三、装好只要一步：解压，双击
 
-把压缩包解压到任意目录（建议 `D:\深度沟通`，路径别带特殊符号），然后**双击 `深度沟通.exe`**。
+把压缩包解压到任意目录（建议 `D:\深度沟通`，路径别带特殊符号），然后**双击 `Deep Conversation 深度沟通.exe`**。
 
 第一次启动它会自己把插件链接挂进 DSH 的 profile 里，同时检查依赖。看到屏幕上方出现一条字幕条，就说明它起来了。
 
 ### 怎么确认装成功了
 
 - DSH 输入框下方出现一个小角标：**深度沟通已连接**（带对话气泡图标）。
-- 打开 `深度沟通控制台.exe`，能看到十二项设置。
+- 打开 `Deep Conversation Console 深度沟通控制台.exe`，能看到十二项设置。
 - 按一次 `PrtSc`，`图片\深度沟通\` 里多一张 png。
 
 三样都正常就是装好了。
 
-> 角标显示「深度沟通未开启」不代表装坏了，只代表**字幕条程序没在跑**。双击 `深度沟通.exe` 即可。
+> 角标显示「深度沟通未开启」不代表装坏了，只代表**字幕条程序没在跑**。双击 `Deep Conversation 深度沟通.exe` 即可。
 
 ---
 
@@ -91,7 +375,7 @@ Windows 右下角通知区域还有一个图标（对话气泡），鼠标停上
 
 ## 六、深度沟通控制台
 
-双击 `深度沟通控制台.exe`。改完点「保存」，绝大部分设置**立刻生效**，不用重启。
+双击 `Deep Conversation Console 深度沟通控制台.exe`。改完点「保存」，绝大部分设置**立刻生效**，不用重启。
 
 | 项目           | 范围                    | 默认          | 什么时候改      |
 | ------------ | --------------------- | ----------- | ---------- |
@@ -140,9 +424,9 @@ Windows 右下角通知区域还有一个图标（对话气泡），鼠标停上
 
 Windows 11 默认把 `PrtSc` 交给系统截图工具。有些机器上那个入口是坏的——**不弹窗，但把按键吞掉**，表现就是「按了没反应」。
 
-想彻底避开这个冲突，双击 **`关闭Windows截图接管（双击启动）.bat`**。之后 `PrtSc` 只归深度沟通。
+想彻底避开这个冲突，双击 **`Disable Windows PrtSc 关闭Windows截图接管.bat`**。之后 `PrtSc` 只归深度沟通。
 
-- 想还原，双击 `恢复Windows截图接管（双击启动）.bat`。
+- 想还原，双击 `Restore Windows PrtSc 恢复Windows截图接管.bat`。
 - 这两个文件不需要管理员权限。
 - 关掉之后系统截图还能用 `Win + Shift + S`。
 - **这一步是可选的**：不跑也能用，跑了只是少一处冲突。
@@ -173,8 +457,8 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 
 | 文件              | 作用                                 |
 | --------------- | ---------------------------------- |
-| `关闭DSH降频模式（双击启动）.bat` | 给桌面、开始菜单、任务栏三个快捷方式加上不降频参数，然后重启 DSH |
-| `恢复DSH纯净模式（双击启动）.bat`   | 把参数撤掉，恢复常规启动                       |
+| `Disable DSH Throttling 关闭DSH降频模式.bat` | 给桌面、开始菜单、任务栏三个快捷方式加上不降频参数，然后重启 DSH |
+| `Restore DSH Normal 恢复DSH纯净模式.bat`   | 把参数撤掉，恢复常规启动                       |
 
 **这一步是可选的**：不跑也能用，只是后台时按键转发会偶尔出现不稳定的情况。
 
@@ -184,61 +468,41 @@ DSH 最小化或在后台时，浏览器内核会把定时器拉长到约一秒�
 
 ## 十、文件夹里每样东西是干什么的
 
-| 文件                              | 说明                        |
-| ------------------------------- | ------------------------- |
-| `深度沟通.exe`                      | 主程序：字幕条 + 截图 + 录音 + 状态角标 + 托盘图标 |
-| `深度沟通控制台.exe`                   | 设置界面                      |
-| `install.ps1` / `uninstall.ps1` | 挂载 / 卸载 DSH 插件链接，由主程序自动调用 |
-| `诊断.bat` / `诊断.ps1`             | 九项自检，结果写 `诊断结果.txt`       |
-| `已验证版本.txt`                     | 记录验证过的 DSH 版本号            |
-| `config.json`                   | 全部设置。删掉会回到默认              |
-| `shutter.wav`                   | 快门音                       |
-| `LICENSE`                       | 许可条款                      |
-| `作者AlphaSeventeen拾期的一段话.txt`    | 出处与使用声明                   |
-| `卸载.bat`                        | 一键卸载                      |
-| `关闭Windows截图接管（双击启动）.bat`             | 可选，见第八节                   |
-| `恢复Windows截图接管（双击启动）.bat`               | 可选，见第八节                   |
-| `关闭DSH降频模式（双击启动）.bat` / `.ps1`        | 可选，见第九节                   |
-| `恢复DSH纯净模式（双击启动）.bat` / `.ps1`          | 可选，见第九节                   |
-| `plugin\`                       | DSH 插件本体，被链接进 profile     |
-| `logs\`                         | 运行日志，出问题先看这里              |
-| `位置.txt`                        | 字幕条上次的位置，删掉就回默认位置         |
+| 文件 | 作用 |
+| --- | --- |
+| `Deep Conversation 深度沟通.exe` | 主程序：字幕条、截图、语音、状态角标、托盘图标 |
+| `Deep Conversation Console 深度沟通控制台.exe` | 设置窗口 |
+| `Install 安装.bat` / `install.ps1` | 把插件接到 DSH（主程序启动时也会自动做一次） |
+| `Uninstall 卸载.bat` / `uninstall.ps1` | 断开连接 |
+| `Diagnose 诊断.bat` / `diagnose.ps1` | 九项自检，结果写进 `诊断结果.txt` |
+| `verified-dsh-version 已验证版本.txt` | 这一版验证过的 DSH 版本号 |
+| `config.json` | 全部设置，删掉即恢复默认 |
+| `shutter.wav` | 快门声 |
+| `LICENSE` | 许可条款 |
+| `A note from the author 作者的一段话.txt` | 来源与使用说明 |
+| `stability patch 稳定性补丁\` | 可选开关，见第八、第九节 |
+| `plugin\` | 插件本体，被链接进 DSH 的 profile |
+| `logs\` | 运行日志，出问题先看这里 |
+| `位置.txt` | 字幕条上次的位置，删掉即回到默认 |
 
 ### 大小对照：怎么判断你拿到的是原版
 
-下载完先对一下大小，对不上就别装——要么没下完整，要么被人加过东西。
+先比大小再动手。对不上就不要装——要么没下完，要么被人加过东西。
 
-| 项目 | 中文版 | 海外版 |
-| --- | --- | --- |
-| 压缩包 | 约 117 KB | 约 114 KB |
-| 解压后 | 26 个文件 | 28 个文件 |
-| 主程序 exe | 64,512 字节 | 64,512 字节 |
-| 控制台 exe | 66,560 字节 | 67,072 字节 |
+| 项目 | 大小 |
+| --- | --- |
+| 主程序 exe | 65,024 字节 |
+| 控制台 exe | 67,072 字节 |
 
-exe 的大小是判断有没有被加料最直接的依据，它只在代码改动时变化。压缩包和解压总量的精确值请看发布页与 `SHA256.txt`——说明文档本身会更新，包的大小也跟着变。对应版本：**v1.0**。
+exe 的大小是最直接的信号：只要代码没变，字节数就不会变。压缩包大小和文件总数会随文档改动而变，准确值以 Release 页面和 `SHA256.txt` 为准。当前版本 **v1.0**。
 
-想更严格，自己对一遍哈希：
+想更严格就自己比哈希：
 
 ```powershell
-Get-FileHash .\深度沟通-v1.0-中文版.zip -Algorithm SHA256
+Get-FileHash .\深度沟通-v1.0.zip -Algorithm SHA256
 ```
 
-结果要和 `SHA256.txt` 里那一行完全一致。不一致就是下载坏了或被人改过，删掉重下。
-
-`config.json` 的字段：
-
-| 字段                          | 含义                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| `shot` / `voice` / `toggle` | 三个热键的虚拟键码（44 = PrtSc，19 = Pause，45 = Insert）                                 |
-| `speed`                     | 弹幕速度 -7 ～ 7                                                                  |
-| `w` / `h`                   | 字幕条宽高                                                                        |
-| `font`                      | 字号百分比                                                                        |
-| `alpha`                     | 透明度百分比                                                                       |
-| `color`                     | `white` / `black`                                                            |
-| `face`                      | `hei`（黑体）/ `pixel`（像素体）                                                      |
-| `voiceMode`                 | `hold`（按住说话）/ `click`（点击开始结束）                                                |
-| `lang`                      | `zh` `zhTW` `en` `ja` `ko` `fr` `de` `ru` `es` `pt` `it` `pl` `ar` `th` `vi` |
-| `shotDir`                   | 截图目录，空字符串＝默认                                                                 |
+必须和 `SHA256.txt` 里那一行完全一致。不一致说明下载损坏或被改过，删掉重下。
 
 ---
 
@@ -261,12 +525,12 @@ Get-FileHash .\深度沟通-v1.0-中文版.zip -Algorithm SHA256
 
 ## 十二、卸载
 
-双击 `卸载.bat`，输入 YES 回车。它会删掉 DSH 里的插件链接和登记项；**这个文件夹本身不动**，想重装再双击一次 `深度沟通.exe` 就会接回去。
+双击 `Uninstall 卸载.bat`，输入 YES 回车。它会删掉 DSH 里的插件链接和登记项；**这个文件夹本身不动**，想重装再双击一次 `Deep Conversation 深度沟通.exe` 就会接回去。
 
 想彻底清干净，再删这两个位置（如果存在）：
 
 - `图片\深度沟通\`（截图存档）
-- `%LOCALAPPDATA%\DeepTalk\hold-talk`（旧版插件副本残留，`卸载.bat` 会自动清理）
+- `%LOCALAPPDATA%\DeepTalk\hold-talk`（旧版插件副本残留，`Uninstall 卸载.bat` 会自动清理）
 
 ---
 
@@ -278,15 +542,15 @@ Get-FileHash .\深度沟通-v1.0-中文版.zip -Algorithm SHA256
 
 | 现象            | 原因 / 处理                                                        |
 | ------------- | -------------------------------------------------------------- |
-| 按 `PrtSc` 没反应 | ①Windows 抢了键 → 跑 `关闭Windows截图接管（双击启动）.bat`；②字幕条程序没在跑 → 双击 `深度沟通.exe`；③别的软件（WPS、QQ、Snipaste、录屏工具）抢了键 → 控制台改成 `F9` 试一下 |
+| 按 `PrtSc` 没反应 | ①Windows 抢了键 → 跑 `Disable Windows PrtSc 关闭Windows截图接管.bat`；②字幕条程序没在跑 → 双击 `Deep Conversation 深度沟通.exe`；③别的软件（WPS、QQ、Snipaste、录屏工具）抢了键 → 控制台改成 `F9` 试一下 |
 | 弹幕在滚的时候截图没反应  | 已修（按键轮询挪到独立线程），升级到当前版本即可                                       |
-| 没焦点时截图失灵      | 同上，跑一次 `关闭Windows截图接管（双击启动）.bat`                                     |
-| 要切回 DSH 才发出去  | 后台降频 → 跑 `关闭DSH降频模式（双击启动）.bat`                                       |
+| 没焦点时截图失灵      | 同上，跑一次 `Disable Windows PrtSc 关闭Windows截图接管.bat`                                     |
+| 要切回 DSH 才发出去  | 后台降频 → 跑 `Disable DSH Throttling 关闭DSH降频模式.bat`                                       |
 | 字幕条不见了        | 按过 `Insert`，再按一次                                               |
 | 字幕条不滚字幕       | 没有新的回复；或 `%TEMP%` 里 `滚动.txt` 被别的程序占用                           |
 | 不能说话          | 系统默认录音设备不对；控制台里换录音模式试试                                         |
 | 连拍好几张只处理最后一张  | 设计如此，一次只发一张                                                    |
-| 角标显示「未开启」     | 字幕条程序没跑，双击 `深度沟通.exe`                                          |
+| 角标显示「未开启」     | 字幕条程序没跑，双击 `Deep Conversation 深度沟通.exe`                                          |
 | 角标不见了         | DSH 重启过，插件没加载 → 重启 DSH                                         |
 
 ### 出问题先看哪里

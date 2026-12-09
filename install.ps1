@@ -1,7 +1,10 @@
-param([switch]$Quiet)
+﻿param([switch]$Quiet)
 $ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
+# 单包设计：一个包名 @local/deep-conversation，中英双语共存于同一份插件里。
+# 旧的三种名字（-ch / -en / hold-talk）都会在安装时被清掉，避免加载两份。
 
 function Say($msg, $color = 'Gray') { if (-not $Quiet) { Write-Host $msg -ForegroundColor $color } }
 function Fail($msg) {
@@ -15,11 +18,10 @@ function Fail($msg) {
     exit 1
 }
 
-# 包名（改名过：旧的 @local/hold-talk，新的 @local/deep-conversation）
-$pkgName   = '@local/deep-conversation'
-$legacyName = '@local/hold-talk'
+$pkgName    = '@local/deep-conversation'
+$legacyPkgs = @('@local/deep-conversation-ch', '@local/deep-conversation-en', '@local/hold-talk')
+$legacyDirs = @('deep-conversation-ch', 'deep-conversation-en', 'hold-talk')
 
-# 插件真身就在本文件夹的 plugin\ 里，不再往 AppData 复制（只存在一个位置）
 $src = Join-Path $PSScriptRoot 'plugin'
 if (-not (Test-Path (Join-Path $src 'package.json'))) { Fail "安装包不完整：找不到 plugin\package.json" }
 
@@ -33,40 +35,36 @@ if (-not (Test-Path (Join-Path $prof 'package.json'))) {
     $prof = $cand.FullName
 }
 
-$pkgPath = Join-Path $prof 'package.json'
-$nmDir   = Join-Path $prof 'node_modules\@local'
-$nmPath  = Join-Path $nmDir 'deep-conversation'
-$legacyNm = Join-Path $nmDir 'hold-talk'
+$pkgPath  = Join-Path $prof 'package.json'
+$nmDir    = Join-Path $prof 'node_modules\@local'
+$nmPath   = Join-Path $nmDir 'deep-conversation'
 $linkPath = $src.TrimEnd('\').Replace('\', '/')
 
-$raw = Get-Content $pkgPath -Raw -Encoding UTF8
+$raw  = Get-Content $pkgPath -Raw -Encoding UTF8
 $json = $raw | ConvertFrom-Json
 
-# 迁移：把旧包名的登记、链接清掉，避免同名插件加载两份
-$legacySeen = $false
-if (Test-Path $legacyNm) {
-    Remove-Item $legacyNm -Recurse -Force -ErrorAction SilentlyContinue
-    $legacySeen = $true
-}
-if ($json.dependencies -and $json.dependencies.PSObject.Properties[$legacyName]) {
-    $json.dependencies.PSObject.Properties.Remove($legacyName)
-    $legacySeen = $true
-}
-if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
-    $old = @($json.dsh.profile.bundles)
-    $kept = @($old) | Where-Object { $_ -ne $legacyName }
-    if ($kept.Count -ne $old.Count) {
-        $json.dsh.profile | Add-Member -NotePropertyName bundles -NotePropertyValue $kept -Force
-        $legacySeen = $true
+# 清理历史包名：依赖登记、启用列表、node_modules 链接
+$cleanSeen = $false
+foreach ($n in $legacyPkgs) {
+    $d = Join-Path $nmDir (($n -split '/')[-1])
+    if (Test-Path $d) { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; $cleanSeen = $true }
+    if ($json.dependencies -and $json.dependencies.PSObject.Properties[$n]) {
+        $json.dependencies.PSObject.Properties.Remove($n); $cleanSeen = $true
+    }
+    if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
+        $b0 = @($json.dsh.profile.bundles)
+        $b1 = @($b0) | Where-Object { $_ -ne $n }
+        if ($b1.Count -ne $b0.Count) {
+            $json.dsh.profile | Add-Member -NotePropertyName bundles -NotePropertyValue $b1 -Force
+            $cleanSeen = $true
+        }
     }
 }
-if ($legacySeen) { Say "已清理旧包名 $legacyName 的登记" }
+if ($cleanSeen) { Say "已清理旧包名登记（-ch / -en / hold-talk）" }
 
-# 再看现状：依赖登记对不对、链接指不指得回来
+# 判断现状
 $depNow = $null
-if ($json.dependencies -and $json.dependencies.PSObject.Properties[$pkgName]) {
-    $depNow = $json.dependencies.$pkgName
-}
+if ($json.dependencies -and $json.dependencies.PSObject.Properties[$pkgName]) { $depNow = $json.dependencies.$pkgName }
 $bundleOk = $false
 if ($json.dsh -and $json.dsh.profile -and $json.dsh.profile.bundles) {
     $bundleOk = @($json.dsh.profile.bundles) -contains $pkgName
@@ -80,13 +78,12 @@ if (Test-Path $nmPath) {
     }
 }
 
-if ($depNow -eq "link:$linkPath" -and $bundleOk -and $linkOk -and -not $legacySeen) {
+if ($depNow -eq "link:$linkPath" -and $bundleOk -and $linkOk -and -not $cleanSeen) {
     Say "已经装好了，什么都没改。"
     Write-Host "OK"
     exit 0
 }
 
-# 需要改动，才备份
 Copy-Item $pkgPath "$pkgPath.bak-deeptalk-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
 Say "DSH 配置：$prof"
 
@@ -110,5 +107,5 @@ New-Item -ItemType Junction -Path $nmPath -Target $src | Out-Null
 Say "已链接：$nmPath -> $src"
 
 Say ""
-Say "装好了。完全退出 DSH 再打开，输入框下方状态行右侧会出现『深度沟通』角标。" 'Green'
+Say "Installed. Restart DSH to see the badge. 装好了，完全退出 DSH 再打开，输入框下方会出现『Deep Conversation 深度沟通』角标。" 'Green'
 Write-Host "CHANGED"

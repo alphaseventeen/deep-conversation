@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "深度沟通",
-    "description": "按住 Pause 说话，松开自动发送；按 PrtSc 截图，图会自动发送。两个键都能在深度沟通控制台里改。",
+    "title": "深度沟通 deep-conversation",
+    "description": "AI交互辅助插件 AI interactive assistant plugin",
     "detail": "docs/DETAIL.md"
   }
 }

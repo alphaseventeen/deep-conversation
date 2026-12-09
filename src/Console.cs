@@ -62,6 +62,8 @@ class ConsoleApp : Form
 
     public ConsoleApp()
     {
+        // WinForms 默认图标会盖掉 exe 图标，显式取一次（m30196）
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Text = "深度沟通控制台  Design  by  AlphaSeventeen";
         FormBorderStyle = FormBorderStyle.None;
         ClientSize = new Size(520, 782);
@@ -341,7 +343,7 @@ class ConsoleApp : Form
 
     void ApplyLang()
     {
-        Text = (LangIndex() == 0 || LangIndex() == 1) ? T(19) + "   Deep Conversation Console" : "Deep Conversation Console";
+        Text = (LangIndex() == 0 || LangIndex() == 1) ? "Deep Conversation Console   " + T(19) : "Deep Conversation Console";
         t1.Text = T(0);
         t2.Text = T(1);
         t10.Text = T(2);
@@ -613,8 +615,8 @@ class ConsoleApp : Form
 
         // 标题
         {
-            string brand = (LangIndex() == 0 || LangIndex() == 1) ? T(19) : "Deep Conversation Console";
-            string eng = (LangIndex() == 0 || LangIndex() == 1) ? "Deep Conversation Console" : "";
+            string brand = "Deep Conversation Console";
+            string eng = (LangIndex() == 0 || LangIndex() == 1) ? T(19) : "";
             string sig = "Design by AlphaSeventeen" + ((LangIndex() == 0 || LangIndex() == 1) ? "拾期" : "");
             int limit = Width - 90;
             float[] bSizes = new float[] { 10f, 9.5f, 9f, 8.5f, 8f };

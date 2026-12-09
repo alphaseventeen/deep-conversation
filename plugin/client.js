@@ -174,22 +174,16 @@ window.__ModuleLoader__.load({
 
     // 状态栏图标：一条描边的对话气泡，里面三根竖条；尺寸 1.1em、线宽 1.5，与旁边「缓存命中」的圆柱图标等重
     function BarIcon() {
-      // 与 exe 图标同一套形状：渐变气泡 + 三根白条（32×32 坐标系照抄 assets/deep-conversation.ico）
+      // 与旁边胶囊同一套中性色：描边和竖条都取 currentColor，深色主题自动变白、浅色自动变黑
       return h('svg', {
         width: '1.1em', height: '1.1em', viewBox: '0 0 32 32', fill: 'none',
         style: { flex: '0 0 auto', display: 'block' },
       },
-        h('defs', null,
-          h('linearGradient', { id: 'dtBadgeGrad', x1: '0', y1: '0', x2: '0', y2: '1' },
-            h('stop', { offset: '0%', stopColor: '#4ECDC4' }),
-            h('stop', { offset: '100%', stopColor: '#A078E6' })
-          )
-        ),
-        h('rect', { x: 2, y: 3, width: 28, height: 22, rx: 9, fill: 'url(#dtBadgeGrad)' }),
-        h('polygon', { points: '8,23 16,23 9,31', fill: 'url(#dtBadgeGrad)' }),
-        h('rect', { x: 9, y: 9, width: 4, height: 9, rx: 1.2, fill: '#FFFFFF' }),
-        h('rect', { x: 14, y: 6, width: 4, height: 15, rx: 1.2, fill: '#FFFFFF' }),
-        h('rect', { x: 19, y: 9, width: 4, height: 9, rx: 1.2, fill: '#FFFFFF' })
+        h('rect', { x: 2.2, y: 3.2, width: 27.6, height: 21.6, rx: 8.6, stroke: 'currentColor', strokeWidth: 2.2 }),
+        h('polygon', { points: '9,24 16.5,24 9.6,30.4', fill: 'currentColor' }),
+        h('rect', { x: 9.4, y: 9, width: 3.4, height: 9, rx: 1.2, fill: 'currentColor' }),
+        h('rect', { x: 14.3, y: 6.4, width: 3.4, height: 14.4, rx: 1.2, fill: 'currentColor' }),
+        h('rect', { x: 19.2, y: 9, width: 3.4, height: 9, rx: 1.2, fill: 'currentColor' })
       );
     }
     function Badge(props) {
@@ -239,11 +233,9 @@ window.__ModuleLoader__.load({
         verticalAlign: 'middle',
         color: 'inherit',
         opacity: 0.85,
-        // 程序配色：青(#4ECDC4) -> 紫(#A078E6) 渐变描边；底色仍跟主题走，文字保持继承色
-        background:
-          'color-mix(in srgb, currentColor 8%, transparent) padding-box, '
-          + 'linear-gradient(90deg, #4ECDC4, #A078E6) border-box',
-        border: '1px solid transparent',
+        // 中性：底色与描边都由当前文字色推导，深色主题自动发白、浅色主题自动发黑
+        background: 'color-mix(in srgb, currentColor 10%, transparent)',
+        border: '1px solid color-mix(in srgb, currentColor 26%, transparent)',
         userSelect: 'none',
         pointerEvents: 'none',
         whiteSpace: 'nowrap',

@@ -245,7 +245,7 @@ class DeepTalkForm : Form
 
         // WinForms 的 Form 自带一个默认图标（红黄蓝方块），不显式赋就会盖掉 exe 图标（m30196）
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-        Text = (lang == "en") ? "Deep Conversation" : "深度沟通";
+        Text = "Deep Conversation 深度沟通";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = true;
@@ -361,14 +361,14 @@ class DeepTalkForm : Form
         trayIcon = LoadTrayIcon();
             tray = new NotifyIcon();
             tray.Icon = trayIcon;
-            tray.Text = L("深度沟通", "Deep Conversation");
+            tray.Text = "Deep Conversation 深度沟通";
             tray.Visible = true;
 
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.ShowImageMargin = false;
-            ToolStripMenuItem miConsole = new ToolStripMenuItem(L("打开控制台", "Open console"));
+            ToolStripMenuItem miConsole = new ToolStripMenuItem("Open Console 打开控制台");
             miConsole.Click += delegate { OpenConsole(); };
-            ToolStripMenuItem miExit = new ToolStripMenuItem(L("退出", "Quit"));
+            ToolStripMenuItem miExit = new ToolStripMenuItem("Exit 退出");
             miExit.Click += delegate { Close(); };
             menu.Items.Add(miConsole);
             menu.Items.Add(new ToolStripSeparator());
@@ -440,11 +440,20 @@ class DeepTalkForm : Form
     {
         try
         {
+            // 先按两个已知名字找，再退回“目录里认名字里带 控制台/Console 的 exe”，
+            // 这样用户给 exe 改名（例如加中英双语前缀）也不会失效。
             string[] names = { "深度沟通控制台.exe", "Deep Conversation Console.exe" };
             foreach (string n in names)
             {
                 string p = Path.Combine(dataDir, n);
                 if (File.Exists(p)) { Process.Start(new ProcessStartInfo(p) { WorkingDirectory = dataDir }); return; }
+            }
+            foreach (string p in Directory.GetFiles(dataDir, "*.exe"))
+            {
+                string fn = Path.GetFileName(p);
+                if (fn.IndexOf("控制台", StringComparison.Ordinal) >= 0 ||
+                    fn.IndexOf("Console", StringComparison.OrdinalIgnoreCase) >= 0)
+                { Process.Start(new ProcessStartInfo(p) { WorkingDirectory = dataDir }); return; }
             }
             Log("[ui  ] 找不到控制台 exe");
         }
@@ -485,6 +494,13 @@ class DeepTalkForm : Form
     }
 
     // 解压即用：每次启动都看一眼 DSH 那边有没有登记我们，没有就当场接上（用户 m18619/m18629）
+    // 两版各用各的包名，避免互相顶掉对方的登记（m31268）
+#if EDITION_EN
+    const string PkgName = "@local/deep-conversation-en";
+#else
+    const string PkgName = "@local/deep-conversation-ch";
+#endif
+
     // 插件真身就在本文件夹的 plugin\ 里，DSH 那边只是一条链接，没有第二份副本
     // 结果复核：profile 里的依赖指向本目录的 plugin，且 node_modules 链接真的存在
     bool PluginLinkOk()
@@ -496,11 +512,11 @@ class DeepTalkForm : Form
             string pkg = Path.Combine(profile, "package.json");
             if (!File.Exists(pkg)) return false;
             string json = File.ReadAllText(pkg, Encoding.UTF8);
-            Match m = Regex.Match(json, "\"@local/deep-conversation\"\\s*:\\s*\"([^\"]+)\"");
+            Match m = Regex.Match(json, "\"" + PkgName + "\"\\s*:\\s*\"([^\"]+)\"");
             if (!m.Success) return false;
             string want = ("link:" + Path.Combine(dataDir, "plugin")).Replace('\\', '/');
             if (!string.Equals(m.Groups[1].Value.Replace('\\', '/'), want, StringComparison.OrdinalIgnoreCase)) return false;
-            return Directory.Exists(Path.Combine(profile, @"node_modules\@local\deep-conversation"));
+            return Directory.Exists(Path.Combine(profile, @"node_modules\@local", PkgName.Substring("@local/".Length)));
         }
         catch { return false; }
     }
@@ -1553,7 +1569,7 @@ class DeepTalkForm : Form
         // 标题用不开抗锯齿的小字，避免放大后压出窗口
         using (Font tf = new Font("宋体", 6.5f, FontStyle.Bold, GraphicsUnit.Point))
         using (SolidBrush db = new SolidBrush(DimC))
-            g.DrawString(((lang == "zhTW") ? "深度溝通 Deep  Conversation      " : (lang == "zh") ? "深度沟通 Deep  Conversation      " : "Deep  Conversation      ") + "Design  by  AlphaSeventeen" + ((lang == "zh" || lang == "zhTW") ? "拾期" : ""), tf, db, Pad * s + 1f * s, 1.5f * s);
+            g.DrawString("Deep  Conversation  " + ((lang == "zhTW") ? "深度溝通" : (lang == "zh") ? "深度沟通" : "") + "      Design  by  AlphaSeventeen" + ((lang == "zh" || lang == "zhTW") ? "拾期" : ""), tf, db, Pad * s + 1f * s, 1.5f * s);
 
         using (Pen cp = new Pen(Color.FromArgb(150, DimC.R, DimC.G, DimC.B), 1.4f * s))
         {

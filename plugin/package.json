@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Hold Pause to dictate, PrtSc to send a screenshot; keys configurable in the Deep Conversation console",
+  "description": "AI交互辅助插件 AI interactive assistant plugin",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -19,11 +19,15 @@
     "icon.svg"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }
