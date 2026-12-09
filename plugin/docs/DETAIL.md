@@ -6,6 +6,8 @@
 
 ## 需要官方语音插件
 
+**两件事分开看**：界面显示与字幕适配十五种语言，这是本插件自带的；语音录入与识别不在这里，它需要 DSH 官方语音插件，识别语言也受那个插件自带的清单限制。
+
 说话这一半依赖 DSH 官方的语音输入插件（`@deepseek-ai/dsh-experimental-voice-input-bundle`，插件页里叫「语音输入（实验性）」）。
 
 - 它必须是**开启**状态，否则按住 Pause 只会调起录音，没有转写，屏幕上看不出报错。
@@ -74,6 +76,8 @@ Wire system-level keys into the conversation: hold **Pause** to talk — the plu
 This plugin contains no speech recognition and no AI of its own. Transcription is done by DSH's built-in voice input, and reading images or writing replies is done by whichever model you have connected — the plugin only covers the stretch from keypress to recording/screenshot to send.
 
 ## Requires the official voice plugin
+
+Keep these two apart: the interface and the subtitle bar support fifteen languages on their own; voice capture and recognition are a different matter — they need DSH's official voice plugin, and the languages you can pick there are limited by that plugin's own list.
 
 The talking half depends on DSH's official voice input plugin (`@deepseek-ai/dsh-experimental-voice-input-bundle`, listed as "Voice input (experimental)" on the plugins page).
 
