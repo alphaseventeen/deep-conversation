@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -29,7 +29,7 @@ Get-ChildItem $profRoot -Directory | ForEach-Object {
         }
     }
     if ($dirty) {
-        Copy-Item $pkgPath "$pkgPath.bak-remove-deeptalk-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
+        Copy-Item $pkgPath "$pkgPath.bak-remove-deep-conversation-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
         [System.IO.File]::WriteAllText($pkgPath, ($json | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
         Write-Host "已从配置移除：$pkgPath"
     }

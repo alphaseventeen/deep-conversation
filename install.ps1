@@ -1,4 +1,4 @@
-﻿param([switch]$Quiet)
+param([switch]$Quiet)
 $ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -84,7 +84,7 @@ if ($depNow -eq "link:$linkPath" -and $bundleOk -and $linkOk -and -not $cleanSee
     exit 0
 }
 
-Copy-Item $pkgPath "$pkgPath.bak-deeptalk-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
+Copy-Item $pkgPath "$pkgPath.bak-deep-conversation-$(Get-Date -Format 'yyyyMMdd-HHmmss')" -Force
 Say "DSH 配置：$prof"
 
 if (-not $json.dependencies) { $json | Add-Member -NotePropertyName dependencies -NotePropertyValue ([pscustomobject]@{}) }

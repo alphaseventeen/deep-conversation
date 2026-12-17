@@ -84,7 +84,7 @@ static class Native
     public const int ALPHA_TITLEBAR = 90;  // 顶部条半透明黑，约三成五，底下画面仍看得见
 }
 
-class DeepTalkForm : Form
+class DeepConversationForm : Form
 {
     // 逻辑尺寸（会按 DPI 乘回去）
     const int W = 1200, H = 80;
@@ -205,7 +205,7 @@ class DeepTalkForm : Form
     int bridgeBeat;     // 桥最后一次被页面访问的时刻，用来判断页面还在不在
     int rollProbe;
 
-    public DeepTalkForm()
+    public DeepConversationForm()
     {
         dataDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
         root = dataDir;
@@ -214,7 +214,7 @@ class DeepTalkForm : Form
         string pics = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         string logDir = Path.Combine(dataDir, "logs");
         Directory.CreateDirectory(logDir);
-        logFile = Path.Combine(logDir, "deeptalk_" + DateTime.Now.ToString("yyyyMMdd") + ".log");
+        logFile = Path.Combine(logDir, "deepconversation_" + DateTime.Now.ToString("yyyyMMdd") + ".log");
 
         // 滚动字幕的文件通道
         shiftFile = Path.Combine(dataDir, "偏移.txt");
@@ -1600,13 +1600,13 @@ static class Program
     static void Main()
     {
         bool isFirst;
-        using (System.Threading.Mutex mtx = new System.Threading.Mutex(true, "DeepTalk_SingleInstance_v1", out isFirst))
+        using (System.Threading.Mutex mtx = new System.Threading.Mutex(true, "DeepConversation_SingleInstance_v1", out isFirst))
         {
             if (!isFirst) return;
             Native.SetProcessDPIAware();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new DeepTalkForm());
+            Application.Run(new DeepConversationForm());
             GC.KeepAlive(mtx);
         }
     }
