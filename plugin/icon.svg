@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
-  <defs>
-    <linearGradient id="dc-g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#4ECDC4"/>
-      <stop offset="100%" stop-color="#A078E6"/>
-    </linearGradient>
-  </defs>
-  <path d="M10.26 30.96 L14.4 30.96 L8.1 35.82 Z" fill="url(#dc-g)"/>
-  <rect x="1.62" y="1.62" width="32.76" height="30.06" rx="8.46" fill="url(#dc-g)"/>
-  <g fill="#FFFFFF">
-    <rect x="9.72" y="18.09" width="16.56" height="4.68" rx="2.15"/>
-    <circle cx="11.7" cy="17.28" r="3.87"/>
-    <circle cx="24.3" cy="17.28" r="3.87"/>
-    <circle cx="18" cy="15.48" r="4.95"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none"><defs><linearGradient id="gd" x1="5" y1="4" x2="31" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4ECDC4"/><stop offset="1" stop-color="#A078E6"/></linearGradient></defs><path d="M6 31V16a12 12 0 0 1 24 0v15z" fill="#0B1524" stroke="url(#gd)" stroke-width="2.6"/><path d="M10.4 31V16.4a7.6 7.6 0 0 1 15.2 0V31" stroke="url(#gd)" stroke-width="1.0" opacity="0.4"/><path d="M18.00 15.70 Q 19.43 18.47 22.20 19.90 Q 19.43 21.33 18.00 24.10 Q 16.57 21.33 13.80 19.90 Q 16.57 18.47 18.00 15.70 Z" fill="#FFF3C4" opacity="1.00"/><path d="M18.00 12.28 Q 18.21 12.69 18.62 12.90 Q 18.21 13.11 18.00 13.52 Q 17.79 13.11 17.38 12.90 Q 17.79 12.69 18.00 12.28 Z" fill="#EAF7FF" opacity="0.86"/><path d="M20.90 15.73 Q 21.11 16.14 21.52 16.35 Q 21.11 16.56 20.90 16.97 Q 20.69 16.56 20.28 16.35 Q 20.69 16.14 20.90 15.73 Z" fill="#EAF7FF" opacity="0.86"/><path d="M23.30 19.28 Q 23.51 19.69 23.92 19.90 Q 23.51 20.11 23.30 20.52 Q 23.09 20.11 22.68 19.90 Q 23.09 19.69 23.30 19.28 Z" fill="#EAF7FF" opacity="0.86"/><path d="M20.90 22.83 Q 21.11 23.24 21.52 23.45 Q 21.11 23.66 20.90 24.07 Q 20.69 23.66 20.28 23.45 Q 20.69 23.24 20.90 22.83 Z" fill="#EAF7FF" opacity="0.86"/><path d="M18.00 26.28 Q 18.21 26.69 18.62 26.90 Q 18.21 27.11 18.00 27.52 Q 17.79 27.11 17.38 26.90 Q 17.79 26.69 18.00 26.28 Z" fill="#EAF7FF" opacity="0.86"/><path d="M15.10 22.83 Q 15.31 23.24 15.72 23.45 Q 15.31 23.66 15.10 24.07 Q 14.89 23.66 14.48 23.45 Q 14.89 23.24 15.10 22.83 Z" fill="#EAF7FF" opacity="0.86"/><path d="M12.70 19.28 Q 12.91 19.69 13.32 19.90 Q 12.91 20.11 12.70 20.52 Q 12.49 20.11 12.08 19.90 Q 12.49 19.69 12.70 19.28 Z" fill="#EAF7FF" opacity="0.86"/><path d="M15.10 15.73 Q 15.31 16.14 15.72 16.35 Q 15.31 16.56 15.10 16.97 Q 14.89 16.56 14.48 16.35 Q 14.89 16.14 15.10 15.73 Z" fill="#EAF7FF" opacity="0.86"/></svg>
