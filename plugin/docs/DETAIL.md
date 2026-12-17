@@ -25,7 +25,7 @@
 1. 先启动 Deep Conversation 深度沟通.exe，输入框下方状态行右侧会出现「深度沟通已连接」角标。
 2. 按住 Pause 说话，松开即结束；也可以在控制台把「录音模式」改成按一下开始、再按一下结束。
 3. 按 PrtSc 截图，图会同时进剪贴板。
-4. 按 Insert 收起或放回字幕条；托盘里的气泡图标左键也是同一件事。
+4. 按 Insert 收起或放回字幕条；托盘里的黑天鹅图标左键也是同一件事。
 5. 托盘图标右键：打开控制台、退出。
 
 三个键都能在 Deep Conversation Console 深度沟通控制台.exe 里改，改完点保存，面板半秒内生效，不用重启。
@@ -96,7 +96,7 @@ Keys are read by polling `GetAsyncKeyState` every 15 ms (on a dedicated thread, 
 1. Start Deep Conversation 深度沟通.exe first; a "Deep Conversation ON" badge appears at the right of the status row under the composer.
 2. Hold Pause to talk, release to finish; or switch "Recording mode" in the console to press-to-start, press-again-to-stop.
 3. Press PrtSc to take a screenshot; the image also goes to the clipboard.
-4. Press Insert to hide or restore the subtitle bar; left-clicking the bubble icon in the tray does the same thing.
+4. Press Insert to hide or restore the subtitle bar; left-clicking the black-swan icon in the tray does the same thing.
 5. Right-click the tray icon: open the console, quit.
 
 All three keys can be changed in Deep Conversation Console 深度沟通控制台.exe. Save and the bar picks it up within half a second — no restart.

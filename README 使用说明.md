@@ -94,7 +94,7 @@ Press `Print Screen` for a shot, wait for it to land in the composer, then hold 
 
 Press `Insert` to collapse the whole bar, press again to bring it back. While collapsed it takes no space and does not block clicks.
 
-There is also a tray icon (archway) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
+There is also a tray icon (black swan) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
 
 - **Left-click** = one `Insert` press: collapse or restore the bar
 - **Right-click** = the standard system menu with two items: Open console / Quit
@@ -336,7 +336,7 @@ It does not take over your mouse or keyboard, does not read your files, and does
 | **语音输入** | 按住 `Pause` 说，松手 | 说完自动转写、自动发送                                     |
 | **置顶字幕条** | 自动              | AI 的回复滚动显示，不切窗口也能看                           |
 | **状态角标** | 自动               | 常驻 DSH 输入框下方，显示连接状态                           |
-| **托盘图标** | 自动               | 时钟旁的拱门图标：左键显隐字幕条，右键开控制台或退出       |
+| **托盘图标** | 自动               | 时钟旁的黑天鹅图标：左键显隐字幕条，右键开控制台或退出       |
 
 这些键都能在控制台里改成别的键。
 
