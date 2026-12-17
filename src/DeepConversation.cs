@@ -8,6 +8,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Media;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -386,6 +387,21 @@ class DeepConversationForm : Form
 
     Icon LoadTrayIcon()
     {
+        // 托盘用专门的放大版（内嵌 tray.ico，内容比 exe 图标大约 20%）
+        try
+        {
+            using (Stream s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("tray.ico"))
+            {
+                if (s != null)
+                {
+                    using (Icon tmp = new Icon(s))
+                    {
+                        return new Icon(tmp, SystemInformation.SmallIconSize);
+                    }
+                }
+            }
+        }
+        catch { }
         try
         {
             Icon ic = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
