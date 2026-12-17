@@ -204,11 +204,17 @@ window.__ModuleLoader__.load({
                 if (k === el || k.contains(el)) continue;
                 const r = k.getBoundingClientRect();
                 if (r.height < 14 || r.height > 90 || r.width < 24) continue;
-                if (!best || r.height > best.h) best = { h: r.height, fs: parseFloat(window.getComputedStyle(k).fontSize) || 0 };
+                if (!best || r.height > best.h) {
+                  const cs = window.getComputedStyle(k);
+                  best = { h: r.height, fs: parseFloat(cs.fontSize) || 0,
+                    bg: cs.backgroundColor, bd: cs.borderTopColor + '/' + cs.borderTopWidth,
+                    rad: cs.borderTopLeftRadius, col: cs.color };
+                }
               }
               if (best && best.h) {
                 setCal(function (prev) {
-                  return Math.abs(prev.h - best.h) < 0.6 && Math.abs(prev.fs - best.fs) < 0.6 ? prev : best;
+                  return Math.abs(prev.h - best.h) < 0.6 && Math.abs(prev.fs - best.fs) < 0.6
+                    && prev.bg === best.bg && prev.bd === best.bd ? prev : best;
                 });
                 return;
               }
@@ -227,15 +233,15 @@ window.__ModuleLoader__.load({
         height: cal.h ? Math.round(cal.h) + 'px' : '1.75em',
         padding: '0 0.85em',
         boxSizing: 'border-box',
-        borderRadius: '999px',
         fontSize: cal.fs ? cal.fs + 'px' : 'inherit',
         lineHeight: '1',
         verticalAlign: 'middle',
         color: 'inherit',
-        opacity: 0.85,
-        // 中性：底色与描边都由当前文字色推导，深色主题自动发白、浅色主题自动发黑
-        background: 'color-mix(in srgb, currentColor 10%, transparent)',
-        border: '1px solid color-mix(in srgb, currentColor 26%, transparent)',
+        opacity: 0.9,
+        // 优先照抄旁边胶囊算出来的底色/描边/圆角；量不到时退回按当前文字色推导
+        background: cal.bg && cal.bg !== 'rgba(0, 0, 0, 0)' ? cal.bg : 'color-mix(in srgb, currentColor 10%, transparent)',
+        border: cal.bd ? '1px solid ' + (cal.bd.split('/')[0] || 'transparent') : '1px solid color-mix(in srgb, currentColor 26%, transparent)',
+        borderRadius: cal.rad && cal.rad !== '0px' ? cal.rad : '999px',
         userSelect: 'none',
         pointerEvents: 'none',
         whiteSpace: 'nowrap',
