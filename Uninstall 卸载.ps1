@@ -5,9 +5,8 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Write-Host "Deep Conversation 深度沟通 - Uninstall 卸载" -ForegroundColor Cyan
 Write-Host ""
 
-# 新旧两个包名都清，避免旧版本装过的机器留下孤儿登记
-$names = @('@local/deep-conversation', '@local/deep-conversation-ch', '@local/deep-conversation-en', '@local/hold-talk')
-$links = @('deep-conversation', 'deep-conversation-ch', 'deep-conversation-en', 'hold-talk')
+$names = @('@local/deep-conversation')
+$links = @('deep-conversation')
 
 $profRoot = Join-Path $env:USERPROFILE '.dsh\profiles'
 if (-not (Test-Path $profRoot)) { Write-Host "这台机器上没有 DSH，无需卸载。"; exit 0 }
