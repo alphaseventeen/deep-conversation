@@ -43,15 +43,6 @@ Get-ChildItem $profRoot -Directory | ForEach-Object {
     }
 }
 
-# 旧版本曾经往这里拷过一份副本，有就顺手清掉（新版不再用这个位置）
-$legacy = Join-Path $env:LOCALAPPDATA 'DeepTalk\hold-talk'
-if (Test-Path $legacy) {
-    Remove-Item $legacy -Recurse -Force
-    Write-Host "已清理旧版副本：$legacy"
-    $legacyParent = Split-Path $legacy -Parent
-    if ((Test-Path $legacyParent) -and -not (Get-ChildItem $legacyParent -Force)) { Remove-Item $legacyParent -Force }
-}
-
 Write-Host ""
 Write-Host "Uninstalled. Restart DSH to take effect. 卸载完成，重启 DSH 后生效。" -ForegroundColor Green
 Write-Host "（客户端文件夹本身没动，plugin\ 还在；再双击主程序会自动接回去 / the client folder is untouched, just run the app again.）"

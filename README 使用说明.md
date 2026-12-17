@@ -1,4 +1,4 @@
-# Deep Conversation 深度沟通 v1.0
+﻿# Deep Conversation 深度沟通 v1.0
 
 A desktop companion that feeds screenshots and speech into DSH, and shows the answer on an always-on-top subtitle bar. One package, fifteen interface languages.
 
@@ -249,10 +249,9 @@ Reachable from this machine only. Nothing is exposed outside.
 
 Double-click `Uninstall 卸载（Double-click双击）.bat`, type `YES` and press Enter. It removes the plugin link and its registration from DSH; **the folder itself is left alone**. To reinstall, just start `Deep Conversation 深度沟通.exe` again.
 
-To clean up completely, also delete these two locations if they exist:
+To clean up completely, also delete this location if it exists:
 
 - `Pictures\Deep Conversation\` (your screenshot archive)
-- `%LOCALAPPDATA%\DeepTalk\hold-talk` (leftover copy from older versions; the uninstall script cleans it automatically)
 
 ---
 
@@ -528,10 +527,9 @@ certutil -hashfile "Deep Conversation 深度沟通.exe" SHA256
 
 双击 `Uninstall 卸载（Double-click双击）.bat`，输入 `YES` 回车。它会删掉 DSH 里的插件链接和登记项；**这个文件夹本身不动**，想重装再双击一次 `Deep Conversation 深度沟通.exe` 就会接回去。
 
-想彻底清干净，再删这两个位置（如果存在）：
+想彻底清干净，再删这个位置（如果存在）：
 
 - `图片\深度沟通\`（截图存档）
-- `%LOCALAPPDATA%\DeepTalk\hold-talk`（旧版插件副本残留，卸载脚本会自动清理）
 
 ---
 
