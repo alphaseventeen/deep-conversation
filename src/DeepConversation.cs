@@ -194,10 +194,7 @@ class DeepConversationForm : Form
 
     Timer scroll;
     string marquee = "";
-    float textShift;            // 文字垂直微调（物理像素，正=往下），由 偏移.txt 驱动；用户定稿 0
-    string shiftFile;
     string posFile;          // 上次拖到的位置（x,y）
-    long shiftStamp = -1;
     float marqueeX;
     float marqueeW;
     int marqueeLoops;   // 已循环遍数，满 3 遍恢复 LIVE
@@ -217,8 +214,6 @@ class DeepConversationForm : Form
         Directory.CreateDirectory(logDir);
         logFile = Path.Combine(logDir, "deepconversation_" + DateTime.Now.ToString("yyyyMMdd") + ".log");
 
-        // 滚动字幕的文件通道
-        shiftFile = Path.Combine(dataDir, "偏移.txt");
         cfgFile = Path.Combine(dataDir, "config.json");
         LoadKeyConfig();
         // 英文版用英文文件名，中文版保持原样（用户要求两套互不干扰）
@@ -227,7 +222,6 @@ class DeepConversationForm : Form
             ? Path.Combine(root, enNames ? "Deep Conversation" : "深度沟通", "shots")
             : Path.Combine(pics, enNames ? "Deep Conversation" : "深度沟通");
         ApplyShotDir(false);
-        if (enNames) shiftFile = Path.Combine(dataDir, "offset.txt");
         posFile = Path.Combine(dataDir, "Position 位置.txt");
         scroll = new Timer();
         scroll.Interval = 40;
@@ -1444,30 +1438,6 @@ class DeepConversationForm : Form
                 }
             }
             catch { }
-            try
-            {
-                // 文字垂直微调：改 偏移.txt 里的数字即可，正数往下、负数往上（物理像素）
-                if (File.Exists(shiftFile))
-                {
-                    long st2 = File.GetLastWriteTimeUtc(shiftFile).Ticks;
-                    if (st2 != shiftStamp)
-                    {
-                        shiftStamp = st2;
-                        float v;
-                        if (float.TryParse(File.ReadAllText(shiftFile, Encoding.UTF8).Trim(),
-                                           System.Globalization.NumberStyles.Float,
-                                           System.Globalization.CultureInfo.InvariantCulture, out v))
-                        {
-                            if (v < -40f) v = -40f;
-                            if (v > 40f) v = 40f;
-                            textShift = v;
-                            Log("[shift] 文字上下偏移 " + v.ToString("0.#"));
-                            Render();
-                        }
-                    }
-                }
-            }
-            catch { }
         }
         if (marquee.Length > 0)
         {
@@ -1561,13 +1531,13 @@ class DeepConversationForm : Form
             // 短提示词居中显示，不滚动（用户 m15898）
             float sc = 2f * s * fontK;
             float ccx = bx + bw / 2f;
-            float ccy = by + bh / 2f - 1.2f * s + textShift + 4.5f * s;
+            float ccy = by + bh / 2f - 1.2f * s + 4.5f * s;
             DrawPixelText(g, centerText, ccx + 1.6f * s * fontK, ccy + 1.6f * s * fontK, 8f, shadowCol, sc);
             DrawPixelText(g, centerText, ccx, ccy, 8f, textCol, sc);
         }
         else if (idle != null)
         {
-            float cy2 = by + bh / 2f - 1.2f * s + textShift + 4.5f * s;   // 中文比拉丁字低，同弹幕
+            float cy2 = by + bh / 2f - 1.2f * s + 4.5f * s;   // 中文比拉丁字低，同弹幕
             DrawPixelText(g, idle, bx + bw / 2f + 1.6f * s * fontK, cy2 + 1.6f * s * fontK, 8f, shadowCol, 2f * s * fontK);
             DrawPixelText(g, idle, bx + bw / 2f, cy2, 8f, textCol, 2f * s * fontK);
         }
@@ -1576,7 +1546,7 @@ class DeepConversationForm : Form
             // 与「抓一张」完全同一套像素字，只是位置跟着 marqueeX 走
             float sc = 2f * s * fontK;
             float mcx = marqueeX + marqueeW / 2f;
-            float mcy = by + bh / 2f - 1.2f * s + textShift + 4.5f * s;   // 中文字形墨迹比拉丁字低，实测补 6.7 像素与 LIVE 齐平
+            float mcy = by + bh / 2f - 1.2f * s + 4.5f * s;   // 中文字形墨迹比拉丁字低，实测补 6.7 像素与 LIVE 齐平
             DrawPixelText(g, marquee, mcx + 1.6f * s * fontK, mcy + 1.6f * s * fontK, 8f, shadowCol, sc);
             DrawPixelText(g, marquee, mcx, mcy, 8f, textCol, sc);
         }
@@ -1588,7 +1558,7 @@ class DeepConversationForm : Form
             if (ba < 120) ba = 120; else if (ba > 255) ba = 255;
             Color cMain = Color.FromArgb(ba, textCol.R, textCol.G, textCol.B);
             Color cShadow = blackText ? Color.FromArgb((int)(ba * 0.92), 150, 152, 155) : Color.FromArgb((int)(ba * 0.92), 10, 10, 12);
-            float cy0 = by + bh / 2f - 1.2f * s + textShift + 4.5f * s;   // 中文字形墨迹低，同弹幕
+            float cy0 = by + bh / 2f - 1.2f * s + 4.5f * s;   // 中文字形墨迹低，同弹幕
             DrawPixelText(g, L("待命中", "Standby"), bx + bw / 2f + 1.6f * s * fontK, cy0 + 1.6f * s * fontK, 8f, cShadow, 2f * s * fontK);
             DrawPixelText(g, L("待命中", "Standby"), bx + bw / 2f, cy0, 8f, cMain, 2f * s * fontK);
         }
