@@ -181,9 +181,9 @@ window.__ModuleLoader__.load({
       },
         h('rect', { x: 2.2, y: 3.2, width: 27.6, height: 21.6, rx: 8.6, stroke: 'currentColor', strokeWidth: 2.2 }),
         h('polygon', { points: '9,24 16.5,24 9.6,30.4', fill: 'currentColor' }),
-        h('rect', { x: 9.4, y: 9, width: 3.4, height: 9, rx: 1.2, fill: 'currentColor' }),
-        h('rect', { x: 14.3, y: 6.4, width: 3.4, height: 14.4, rx: 1.2, fill: 'currentColor' }),
-        h('rect', { x: 19.2, y: 9, width: 3.4, height: 9, rx: 1.2, fill: 'currentColor' })
+        h('rect', { x: 12, y: 8.2, width: 8, height: 2.8, rx: 1.4, fill: 'currentColor' }),
+        h('rect', { x: 10, y: 12.6, width: 12, height: 2.8, rx: 1.4, fill: 'currentColor' }),
+        h('rect', { x: 11.6, y: 17, width: 8.8, height: 2.8, rx: 1.4, fill: 'currentColor' })
       );
     }
     function Badge(props) {

@@ -494,12 +494,8 @@ class DeepTalkForm : Form
     }
 
     // 解压即用：每次启动都看一眼 DSH 那边有没有登记我们，没有就当场接上（用户 m18619/m18629）
-    // 两版各用各的包名，避免互相顶掉对方的登记（m31268）
-#if EDITION_EN
-    const string PkgName = "@local/deep-conversation-en";
-#else
-    const string PkgName = "@local/deep-conversation-ch";
-#endif
+    // 单包设计（m32030）：中英双语共存于同一份插件、同一个包名，不再按语种分 -ch / -en
+    const string PkgName = "@local/deep-conversation";
 
     // 插件真身就在本文件夹的 plugin\ 里，DSH 那边只是一条链接，没有第二份副本
     // 结果复核：profile 里的依赖指向本目录的 plugin，且 node_modules 链接真的存在
@@ -1169,6 +1165,7 @@ class DeepTalkForm : Form
                 Close();
                 return;
             }
+
             // 有东西在显示时（字幕在滚、分析中、居中提示、语音阶段），第一次点击先把它取消，回到待命（用户 m18845）
             bool centerOn = !string.IsNullOrEmpty(centerText) && Environment.TickCount < centerUntil;
             if (marquee.Length > 0 || thinking || centerOn || voicePhase.Length > 0)
@@ -1582,7 +1579,7 @@ class DeepTalkForm : Form
         // 标题用不开抗锯齿的小字，避免放大后压出窗口
         using (Font tf = new Font("宋体", 6.5f, FontStyle.Bold, GraphicsUnit.Point))
         using (SolidBrush db = new SolidBrush(DimC))
-            g.DrawString("Deep  Conversation  " + ((lang == "zhTW") ? "深度溝通" : (lang == "zh") ? "深度沟通" : "") + "      Design  by  AlphaSeventeen" + ((lang == "zh" || lang == "zhTW") ? "拾期" : ""), tf, db, Pad * s + 1f * s, 1.5f * s);
+            g.DrawString("Deep  Conversation   " + ((lang == "zhTW") ? "深度溝通" : (lang == "zh") ? "深度沟通" : "") + "   Design  by  AlphaSeventeen" + ((lang == "zh" || lang == "zhTW") ? "拾期" : ""), tf, db, Pad * s + 1f * s, 1.5f * s);
 
         using (Pen cp = new Pen(Color.FromArgb(150, DimC.R, DimC.G, DimC.B), 1.4f * s))
         {

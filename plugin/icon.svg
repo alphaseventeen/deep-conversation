@@ -1,18 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Deep Conversation">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="dc-g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#4ECDC4"/>
       <stop offset="100%" stop-color="#A078E6"/>
     </linearGradient>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#12161c"/>
-      <stop offset="100%" stop-color="#1d1526"/>
-    </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
-  <path d="M20 40 L20 52 L32 40 Z" fill="url(#g)"/>
-  <rect x="12" y="13" width="40" height="29" rx="10" fill="url(#g)"/>
-  <rect x="20" y="21" width="4" height="13" rx="2" fill="#12161c"/>
-  <rect x="30" y="18" width="4" height="19" rx="2" fill="#12161c"/>
-  <rect x="40" y="21" width="4" height="13" rx="2" fill="#12161c"/>
+  <path d="M13 25 L13 32 L21 25 Z" fill="url(#dc-g)"/>
+  <rect x="5" y="6" width="26" height="19" rx="7" fill="url(#dc-g)"/>
+  <rect x="11" y="11" width="3.2" height="9" rx="1.6" fill="#FFFFFF"/>
+  <rect x="16.4" y="9.5" width="3.2" height="12" rx="1.6" fill="#FFFFFF"/>
+  <rect x="21.8" y="11" width="3.2" height="9" rx="1.6" fill="#FFFFFF"/>
 </svg>
