@@ -1,13 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">
   <defs>
-    <linearGradient id="dc-g" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="dc-g" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#4ECDC4"/>
       <stop offset="100%" stop-color="#A078E6"/>
     </linearGradient>
   </defs>
-  <path d="M13 25 L13 32 L21 25 Z" fill="url(#dc-g)"/>
-  <rect x="5" y="6" width="26" height="19" rx="7" fill="url(#dc-g)"/>
-  <rect x="11" y="11" width="3.2" height="9" rx="1.6" fill="#FFFFFF"/>
-  <rect x="16.4" y="9.5" width="3.2" height="12" rx="1.6" fill="#FFFFFF"/>
-  <rect x="21.8" y="11" width="3.2" height="9" rx="1.6" fill="#FFFFFF"/>
+  <path d="M10.26 30.96 L14.4 30.96 L8.1 35.82 Z" fill="url(#dc-g)"/>
+  <rect x="1.62" y="1.62" width="32.76" height="30.06" rx="8.46" fill="url(#dc-g)"/>
+  <g fill="#FFFFFF">
+    <rect x="9.72" y="18.09" width="16.56" height="4.68" rx="2.15"/>
+    <circle cx="11.7" cy="17.28" r="3.87"/>
+    <circle cx="24.3" cy="17.28" r="3.87"/>
+    <circle cx="18" cy="15.48" r="4.95"/>
+  </g>
 </svg>
