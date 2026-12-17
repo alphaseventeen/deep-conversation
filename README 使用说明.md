@@ -39,7 +39,7 @@ On first launch it links its plugin into your DSH profile and checks dependencie
 
 ### How to confirm it worked
 
-- A small badge appears below the DSH composer: **Deep Conversation ON**, with a speech-bubble icon.
+- A small badge appears below the DSH composer: **Deep Conversation ON**, with an archway icon.
 - Open the console and you see twelve settings.
 - Press `Print Screen` once, and a new png appears in `Pictures\Deep Conversation\`.
 
@@ -94,7 +94,7 @@ Press `Print Screen` for a shot, wait for it to land in the composer, then hold 
 
 Press `Insert` to collapse the whole bar, press again to bring it back. While collapsed it takes no space and does not block clicks.
 
-There is also a tray icon (speech bubble) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
+There is also a tray icon (archway) in the Windows notification area. Hovering it shows just the name, **Deep Conversation**.
 
 - **Left-click** = one `Insert` press: collapse or restore the bar
 - **Right-click** = the standard system menu with two items: Open console / Quit
@@ -318,7 +318,7 @@ It does not take over your mouse or keyboard, does not read your files, and does
 
 ### 怎么确认装成功了
 
-- DSH 输入框下方出现一个小角标：**深度沟通已连接**（带对话气泡图标）。
+- DSH 输入框下方出现一个小角标：**深度沟通已连接**（带拱门图标）。
 - 打开控制台，能看到十二项设置。
 - 按一次 `PrtSc`，`图片\深度沟通\` 里多一张 png。
 
@@ -336,7 +336,7 @@ It does not take over your mouse or keyboard, does not read your files, and does
 | **语音输入** | 按住 `Pause` 说，松手 | 说完自动转写、自动发送                                     |
 | **置顶字幕条** | 自动              | AI 的回复滚动显示，不切窗口也能看                           |
 | **状态角标** | 自动               | 常驻 DSH 输入框下方，显示连接状态                           |
-| **托盘图标** | 自动               | 时钟旁的气泡图标：左键显隐字幕条，右键开控制台或退出       |
+| **托盘图标** | 自动               | 时钟旁的拱门图标：左键显隐字幕条，右键开控制台或退出       |
 
 这些键都能在控制台里改成别的键。
 
@@ -373,7 +373,7 @@ It does not take over your mouse or keyboard, does not read your files, and does
 
 按 `Insert` 收起整条，再按一次放出来。收起后不占屏幕、不挡点击。
 
-Windows 右下角通知区域还有一个图标（对话气泡），鼠标停上去只显示「深度沟通」四个字。
+Windows 右下角通知区域还有一个图标（拱门），鼠标停上去只显示「深度沟通」四个字。
 
 - **左键单击** = 按一次 `Insert`，收起或放出字幕条
 - **右键** = 系统标准菜单，两项：打开控制台 / 退出
